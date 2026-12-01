@@ -34,7 +34,7 @@ if "1" in which:   # -----------------------------------------------------------
     sv = z["sv"] / float(z["edge"])
     cmap = LinearSegmentedColormap.from_list("div", [BLUE, "#efefef", RED])
     vmax = np.abs(G).max()
-    fig = plt.figure(figsize=(6.5, 1.46))
+    fig = plt.figure(figsize=(6.5, 1.40))
     gs = fig.add_gridspec(1, 5, width_ratios=[1, 1, 1.22, 1, 0.045], wspace=0.16, left=0.012, right=0.955, top=0.87, bottom=0.115)
     for k, (M, t, sub) in enumerate([(G, "(a) true gradient $G$", "rank 2, $400\\times400$"),
                                      (Gh, "(b) ES estimate", "relative error %.1f" % e0), (None, "", ""),
@@ -62,7 +62,7 @@ if "1" in which:   # -----------------------------------------------------------
 
 if "2" in which:   # ------------------------------------------------------------- Figure 2: error against N
     r = json.load(open("results_risk.json")); Ns = np.array(r["Ns"]); d = r["m"] * r["n"]
-    fig, ax = plt.subplots(1, 3, figsize=(6.5, 1.54))
+    fig, ax = plt.subplots(1, 3, figsize=(6.5, 1.46))
     a = ax[0]
     a.loglog(Ns, (d + 1) / Ns, "-", color=BLUE, lw=1.1); a.loglog(Ns, r["dense"]["es"], "o", color=BLUE, **MK)
     a.loglog(Ns, r["pred"], "-", color=ORANGE, lw=1.1); a.loglog(Ns, r["dense"]["opt"], "o", color=ORANGE, **MK)
@@ -105,7 +105,7 @@ if "3" in which:   # -----------------------------------------------------------
     q = json.load(open("results_descent.json"))["isotropic"]; qe = json.load(open("results_eb_descent.json"))["isotropic"]
     w = json.load(open("results_nn_eb.json")); t = json.load(open("results_nn_wide_train.json")); te = json.load(open("results_nn_eb_train.json"))
     DASH = (0, (3, 1.5))
-    fig, ax = plt.subplots(1, 3, figsize=(6.5, 1.62))
+    fig, ax = plt.subplots(1, 3, figsize=(6.5, 1.50))
     a = ax[0]; st = np.arange(120)
     for c, col, ls, lw in [(q["gd"]["curve"], INK2, "-", 1.5), (q["es"]["curve"], BLUE, "-", 1.5), (q["shrink"]["curve"], ORANGE, "-", 1.5), (qe["curve"], ORANGE, DASH, 1.2)]:
         a.semilogy(st, np.maximum(np.array(c), 1e-9), color=col, ls=ls, lw=lw)

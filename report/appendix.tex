@@ -33,14 +33,21 @@ Fix a layer $l$ and let $u_l$ be the layer-$l$ block of $u=g/\|g\|$. By Theorem~
 \end{align*}
 As $N\to\infty$, $\alpha\to1$. As $d_l\to\infty$, $\nu^2\|\Gamma_l\|_F^2/n_l\to1$ because $n_l=d_l\nu^2$. The cross term $\nu\ip{G_l}{\Gamma_l}$ is $N(0,\nu^2B_l)$, and $\nu\sqrt{B_l}/(B_l+n_l)=O(d_l^{-1/2})$ when $B_l/n_l$ is fixed. The terms with $\ip{\Gamma}{u}\sim N(0,1)$ are of order $\nu\sqrt{B_l}$ and $\nu^2$, also negligible against $n_l$. Hence $\|\Gh_l\|_F^2/(B_l+n_l)\to1$ and $\ip{\Gh_l}{G_l}/(B_l+n_l)\to w_l$ in probability. Next, $\hat n_l=\frac1N\cdot\frac1N\sum_jX_j$ with i.i.d.\ $X_j=y_j^2\|E_{j,l}\|_F^2$ of mean $d_l\|g\|^2+2B_l$ (Isserlis' formula) and variance of the order of the squared mean, so $\hat n_l/n_l\to1$. Therefore $\hat w_l\to1-n_l/(B_l+n_l)=w_l$. With $L$ fixed,
 \[
-\frac{\ip{\hat g^{\,\mathrm{LW}}}{g}}{\|g\|^2}\to\sum_l\frac{w_lB_l}{\|g\|^2},\qquad
-\frac{\|\hat g^{\,\mathrm{LW}}\|^2}{\|g\|^2}\to\sum_l\frac{w_l^2(B_l+n_l)}{\|g\|^2}=\sum_l\frac{w_lB_l}{\|g\|^2},
+\frac{\ip{\hat g^{\,\mathrm{BJS}}}{g}}{\|g\|^2}\to\sum_l\frac{w_lB_l}{\|g\|^2},\qquad
+\frac{\|\hat g^{\,\mathrm{BJS}}\|^2}{\|g\|^2}\to\sum_l\frac{w_l^2(B_l+n_l)}{\|g\|^2}=\sum_l\frac{w_lB_l}{\|g\|^2},
 \]
-which gives the cosine, and $\|\hat g^{\,\mathrm{LW}}-g\|^2/\|g\|^2\to\sum_l[(1-w_l)^2B_l+w_l^2n_l]/\|g\|^2=\sum_lB_ln_l/((B_l+n_l)\|g\|^2)=1-\cos^2$. The weights $w_l$ minimize $(1-c)^2B_l+c^2n_l$ over $c$, so they are the best per-layer weights; under (P1) with $\tau_l^2=B_l/d_l$ they are the Bayes weights $\tau_l^2/(\tau_l^2+\nu^2)$. \qed
+which gives the cosine, and $\|\hat g^{\,\mathrm{BJS}}-g\|^2/\|g\|^2\to\sum_l[(1-w_l)^2B_l+w_l^2n_l]/\|g\|^2=\sum_lB_ln_l/((B_l+n_l)\|g\|^2)=1-\cos^2$. The weights $w_l$ minimize $(1-c)^2B_l+c^2n_l$ over $c$, so they are the best per-layer weights; under (P1) with $\tau_l^2=B_l/d_l$ they are the Bayes weights $\tau_l^2/(\tau_l^2+\nu^2)$. \qed
 
 \textbf{Rank-one probes.} The estimate $\hat n_l$ is unbiased for the noise energy (up to $B_l/N$) for any probes, because the $N$ summands are i.i.d. For rank-one probes the noise energy is $N\,\E\|\Gh_l-G_l\|_F^2=d_l\|g\|^2+(2m_l+2n_l+3)B_l$ (same computation as for Proposition~\ref{prop:cov}, with the other layers adding $(\|g\|^2-B_l)d_l$), slightly more than $n_l$. In the network the measured $\hat n_l$ agrees with this formula to within $5\%$, and the cosine of block James--Stein is within $0.02$ of the dense-probe prediction (Table~\ref{tab:cos}).
 
-\subsection{Proof of Theorem~\ref{thm:risk} (reduction to [4, 5]) and a bound for finite $N$}
+\subsection{Theorem~\ref{thm:risk}: exact error, proof (reduction to [4, 5]), and a bound for finite $N$}
+\textbf{Exact error.} Let $x_i=s_i/(\nu\sqrt n)$, so that $x_i>\beta^{1/4}$ if and only if $N>N_i^\star$. Under the assumptions of Theorem~\ref{thm:risk}, the spectral step $\Sh(\Gh)$ satisfies, almost surely,
+\[
+\frac{\|\Sh(\Gh)-G\|_F^2}{\nu^2n}\to\sum_{i=1}^kR(x_i),\qquad
+R(x)=\begin{cases}x^2-\dfrac{(x^4-\beta)^2}{x^2(x^2+\beta)(x^2+1)},&x>\beta^{1/4}\ \text{(detected)},\\[0.6em] x^2,&x\le\beta^{1/4}\ \text{(lost)},\end{cases}
+\]
+with $R(x)<x^2$ for detected directions and $R(x)\to1+\beta$ as $x\to\infty$, i.e.\ an error $\nu^2(n+m)$. This is the curve of Figure~\ref{fig:risk}a.
+
 By Theorem~\ref{thm:spike}, with $X=\sum_{i\le k}x_iu_iv_i^\top$ (the scaled SVD of $G$) and $W=\Gamma_l$,
 \[
 \frac{\Gh}{\sqrt\alpha\,\nu\sqrt n}=\sqrt\alpha\,X+\frac{W}{\sqrt n}-\frac{\ip{\Gamma}{u}}{\sqrt n}u_l ,
@@ -66,8 +73,15 @@ $T_k(\Gh_l)-G_l$ has rank at most $2k$, so its Frobenius norm is at most $\sqrt{
 \end{proof}
 So, up to constants, the truncated estimate has squared error at most $8k(\sqrt m+\sqrt n)^2\nu^2$, against $mn\,\nu^2$ without truncation.
 
-\subsection{Proof of Proposition~\ref{prop:cov}; heavy tails; the empirical null}
-One probe gives $\Gh_1=yE$ with $E=AB^\top/\sqrt r$ and $y=\ip{E}{G}=\ip{M}{B}/\sqrt r$, $M=G^\top A\in\R^{n\times r}$. Since $\E\Gh_1=G$ and the $N$ terms are independent, $N\,\E[(\Gh-G)(\Gh-G)^\top]=\E[\Gh_1\Gh_1^\top]-GG^\top$. Now $\Gh_1\Gh_1^\top=\frac1{r^2}\ip{M}{B}^2AB^\top BA^\top$. Given $A$, Isserlis' formula for the Gaussian matrix $B$ gives
+\subsection{Rank-one probes: noise covariance, heavy tails, and the empirical null}
+\begin{proposition}[Noise covariance for rank-$r$ probes]\label{prop:cov}
+Assume (A1), one layer and rank-$r$ probes. Then
+\[
+N\,\E\big[(\Gh-G)(\Gh-G)^\top\big]=\Big(n+\frac2r\Big)\|G\|_F^2\,I_m+\Big(\frac{2n}{r}+1+\frac2r\Big)GG^\top\qquad(\text{dense probes: }n\|G\|_F^2I_m+GG^\top).
+\]
+The white part (first term) hardly depends on $r$, which is why the total error does not~[2]; the second term is about $2n/r$ times larger than for dense probes, so along the singular directions of $G$ the variance grows by about $1+\frac2rs_i^2/\|G\|_F^2$, up to $3$ for $r=1$.
+\end{proposition}
+\emph{Proof.} One probe gives $\Gh_1=yE$ with $E=AB^\top/\sqrt r$ and $y=\ip{E}{G}=\ip{M}{B}/\sqrt r$, $M=G^\top A\in\R^{n\times r}$. Since $\E\Gh_1=G$ and the $N$ terms are independent, $N\,\E[(\Gh-G)(\Gh-G)^\top]=\E[\Gh_1\Gh_1^\top]-GG^\top$. Now $\Gh_1\Gh_1^\top=\frac1{r^2}\ip{M}{B}^2AB^\top BA^\top$. Given $A$, Isserlis' formula for the Gaussian matrix $B$ gives
 \[
 \E_B\big[\ip{M}{B}^2B^\top B\big]=n\|M\|_F^2I_r+2M^\top M .
 \]
@@ -95,6 +109,20 @@ For a quadratic, $f(W-\eta U)-f(W)=-\eta\ip{g}{U}+\frac{\eta^2}2\ip{U}{HU}$. Tak
 by independence of the probes and Isserlis' formula $\E[\ip{g}{E}^2\ip{E}{HE}]=\tr(H)\|g\|^2+2\ip{g}{Hg}$. Dividing, $\Delta(g)/\Delta(\hat g)=1+\frac1N+\frac{T}{N}$. If $U$ is unbiased, $\E\ip{g}{U}=\|g\|^2$ and $\E\ip{U}{HU}=\ip{g}{Hg}+\E\ip{U-g}{H(U-g)}\ge\ip{g}{Hg}$ because $H\succeq0$; hence $\Delta(U)\le\Delta(g)$. \qed
 
 The second-moment identity also appears in our notes~[N]; [14] gives a bound of the same kind in terms of the effective rank of the Hessian. Lemma (ED) of~[L] bounds the same quantity with $L\,\E\|U\|^2\ge\E\ip{U}{HU}$; for $U=\hat g$ this charges the noise $L\frac{d+1}N\|g\|^2$ instead of $\frac1N\tr(H)\|g\|^2$. Since $\ip{g}{Hg}\le\lambda_{\max}(H)\|g\|^2$, we always have $T\ge\tr(H)/\lambda_{\max}(H)$.
+
+\section{Algorithm 1 in detail}\label{app:alg}
+\par\smallskip\noindent\hfil\fbox{\begin{minipage}{0.965\textwidth}\small
+\textbf{Algorithm 1: empirical Bayes shrinkage of the ES estimate.} \emph{Input:} probes $E_j$, scalars $y_j$, $j\le N$. \emph{Cost:} one SVD per layer, no loss evaluation.
+\begin{enumerate}[leftmargin=1.7em,itemsep=0pt]
+\item $\hat\nu^2=\frac1{N^2}\sum_jy_j^2$. For each layer ($m\le n$, $\beta=m/n$): $\Gh=\frac1N\sum_jy_jE_j$, its SVD $\sum_i\hat s_i\hat u_i\hat v_i^\top$, and $\hat n=\frac1{N^2}\sum_jy_j^2\|E_j\|_F^2$.
+\item Empirical null ($\hat c=1$ for dense probes): draw random signs $\epsilon_j=\pm1$; $\hat c=\max\{1,\|\frac1N\sum_j\epsilon_jy_jE_j\|_{\op}/\hat\nu(\sqrt m+\sqrt n)\}$.
+\item Spectral step: with $\tau=\hat c\,\hat\nu\sqrt n$, replace each $\hat s_i$ by $\tau\varphi(\hat s_i/\tau)$, where $\varphi(t)=\frac1t\sqrt{(t^2-\beta-1)^2-4\beta}$ if $t>1+\sqrt\beta$, else $0$. Let $k$ be the number of nonzero values.
+\item Bulk step: multiply the other $m-k$ singular values by the James--Stein weight $\hat w=\big(1-\hat n\,\frac{m-k}{m}\big/\sum_{i>k}\hat s_i^2\big)_+$.
+\end{enumerate}
+Special cases: without step 4 it is \emph{singular-value shrinkage} (the optimal shrinker of~[4] with an empirical null); if $k=0$, step 4 alone is \emph{block James--Stein} (Proposition~\ref{prop:lw}).
+\end{minipage}}\par\smallskip
+
+\textbf{Notes.} (i) $\hat n$ estimates the noise energy $\E\|\Gh-G\|_F^2$ from the $N$ summands, without a model of the probes; it is unbiased up to $\|G\|_F^2/N$. (ii) $\varphi$ is the optimal shrinker of~[4] for white noise: it estimates the strength $x$ of a direction from its singular value $t$ by inverting $t^2=(x+1/x)(x+\beta/x)$, and returns $x\,c(x)\tilde c(x)$, where $c^2,\tilde c^2$ are the squared cosines of Appendix~\ref{app:proofs}. (iii) In step 2 we use $1.1$ times the largest ratio over three sign draws (one draw during training); for dense probes the sign-flip ratio stays within $4\%$ of the true one at every $N$ in Figure~\ref{fig:risk}. (iv) Step 4 assumes that white noise spreads evenly over the $m$ singular directions, so the $m-k$ undetected ones carry the share $(m-k)/m$ of $\hat n$. (v) The spectral step's threshold $1+\sqrt\beta$ is the noise edge $\nu(\sqrt m+\sqrt n)$ divided by $\nu\sqrt n$.
 
 \section{Experiments: details and further results}\label{app:exp}
 \textbf{Code.} All experiments use \texttt{numpy} only (and \texttt{scikit-learn} for the data) and fixed seeds. Each script in \texttt{code/} writes a results file; \texttt{figs.py} and \texttt{tables.py} then produce every figure and every table. \texttt{shrink.py} contains Algorithm~1 (all four steps, and its two special cases), the noise-energy estimate and the formula of Theorem~\ref{thm:risk}. In step 2 of Algorithm~1 we use $1.1$ times the largest ratio over three sign draws (one draw during training).
