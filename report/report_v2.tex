@@ -1,0 +1,236 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,graphicx,booktabs,enumitem,float,tabularx,array}
+\usepackage[hidelinks]{hyperref}
+\usepackage[font=small,skip=3pt]{caption}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.3em}
+\setlist{topsep=1pt,itemsep=1pt,parsep=0pt}
+\setlength{\textfloatsep}{7pt}
+\setlength{\floatsep}{6pt}
+\setlength{\intextsep}{6pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\Gh}{\widehat G}
+\newcommand{\err}{\mathrm{err}}
+\newcommand{\Sh}{\mathcal S}
+\DeclareMathOperator{\tr}{tr}
+\makeatletter
+\newcommand\tabin[1]{\@@input #1.tex }
+\renewcommand\section{\@startsection{section}{1}{\z@}{-1.3ex plus -.3ex}{0.5ex}{\normalfont\large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-1.0ex plus -.2ex}{0.3ex}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+\begin{document}
+{\small Optimization for Data Science, Autumn 2026 --- Final report \hfill [team names]}
+\vspace{-0.4em}
+\begin{center}
+{\Large\textbf{Empirical Bayes shrinkage of EGGROLL gradients}}\\[0.25em]
+{\large Which priors can be learned from the same loss evaluations, and do they speed up training?}
+\end{center}
+\vspace{-0.6em}
+
+\section{Question and motivation}
+Evolution strategies (ES) train a model from loss values alone, with no backpropagation. The EGGROLL method~[1] makes ES practical for models with billions of parameters. To update a weight matrix $W\in\R^{m\times n}$, it draws $N$ random low-rank matrices $E_1,\dots,E_N$ (\emph{probes}), measures the slope of the loss $f$ along each probe, and averages:
+\begin{equation}\label{eq:es}
+\Gh=\frac1N\sum_{j=1}^Ny_jE_j,\qquad y_j=\frac{f(W+\sigma E_j)-f(W-\sigma E_j)}{2\sigma}\approx\ip{E_j}{G},\qquad G=\nabla f(W).
+\end{equation}
+Each probe costs two forward passes, so $N$ is limited. The estimate $\Gh$ is unbiased on quadratics, but its relative error $\E\|\Gh-G\|^2/\|G\|^2$ is about $d/N$, where $d$ is the number of parameters~[2]. In practice $N\ll d$, so $\Gh$ is mostly noise (Figure~\ref{fig:idea}b).
+
+This is the setting of \emph{empirical Bayes} (EB)~[17--19]: a noisy estimate, a known noise level and an unknown prior. EB estimates the prior from the same data and then applies the estimator that would be optimal if the prior were known; for ES this costs no forward pass.
+
+\par\smallskip\noindent\hfil\begin{minipage}{0.93\textwidth}
+\textbf{Question.} \emph{Which priors on the gradient can be learned from the same $N$ loss evaluations, how much do they reduce the error of the ES estimate \eqref{eq:es}, and does the better estimate make ES training faster?}
+\end{minipage}\par\smallskip
+
+The answer is not obvious. The textbook EB estimator, James--Stein, reduces here to a fixed change of stepsize (Section~\ref{sec:q1}). But neural-network gradients have structure that a prior can describe: layers differ in gradient size, and layer gradients are close to low rank~[3,\,12,\,13]. Figure~\ref{fig:idea} shows the low-rank case: the noise is spread evenly over all directions, so the gradient stands out in the \emph{singular values} even when every entry is dominated by noise. Table~\ref{tab:answers} lists our answers; the last one is negative.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{fig_idea.pdf}
+\caption{The idea. (a) A rank-2 gradient. (b) Its EGGROLL estimate \eqref{eq:es} from $N=16000$ rank-one probes ($d/N=10$). (c) Singular values of (b) over the noise edge, which EB measures from the data (Algorithm~1): the two directions of $G$ stand out. (d) EB keeps and shrinks them, with no new loss evaluation.}\label{fig:idea}
+\end{figure}
+
+\begin{table}[!htb]
+\centering\small
+\caption{Our answers ($g$: whole gradient; $s_1$, $k$: top singular value and rank of an $m\times n$ layer gradient).}\label{tab:answers}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}Xl@{}}
+\toprule
+ & Prior (what EB learns) & What EB gives & Result\\
+\midrule
+Q1 & isotropic (one variance) & nothing: a fixed stepsize; no estimator has error below $1-N/d$ & Thm.~\ref{thm:nogo}\\
+Q2 & layer-wise (layer energies) & per-layer weights; a large gain when layers differ in gradient per parameter & Prop.~\ref{prop:lw}\\
+ & low-rank (singular values) & a gain iff $N>N^\star=\sqrt{mn}\,\|g\|^2/s_1^2$; the layer error falls by up to a factor $mn/(k(m+n))$ & Thm.~\ref{thm:risk}\\
+ & \dots\ with rank-one probes & the same, with an empirical null and 2 to 2.5 times more probes & Prop.~\ref{prop:cov}\\
+Q3 & faster training? & only if $N^\star<N\lesssim T$ (a curvature ratio); in our network, no & Prop.~\ref{prop:ceiling}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Related work and formulation}
+\textbf{ES and zeroth-order methods.} Sarkar et al.~[1] introduce EGGROLL. Kaya and Hashemi~[2] show that the error of \eqref{eq:es} is $(d+1)/N$ for dense Gaussian probes, almost the same for low-rank probes, and half of it with a leave-one-out baseline. Other methods exploit sparse gradients~[8,\,9], learned subspaces~[10,\,11] or low-rank probes~[12,\,13]; MeZO~[14] explains zeroth-order fine-tuning by the low effective rank of the Hessian. The closest work~[3] recovers a gradient of \emph{known} rank $k$ from about $c\,k(m+n)$ probes by matrix sensing~[6,\,7] (one matrix, dense probes). We learn the structure from the data, analyze every $N$, treat EGGROLL's setting (rank-one probes, shared scalars), and ask when a better estimate speeds up descent.
+
+\textbf{Empirical Bayes.} Robbins~[17] introduced EB; Efron and Morris~[19] read James--Stein shrinkage~[18] as an EB rule and extended it to matrices~[20]; block James--Stein shrinks groups of coordinates separately~[21]. Optimal singular-value shrinkage~[4] is an EB rule too: it estimates each signal strength from its singular value~[5]. Efron's empirical null~[22] estimates the null distribution from the data. We know of no EB method for ES gradients.
+
+\textbf{Setting.} The parameters are matrices $W_l\in\R^{m_l\times n_l}$, $l=1,\dots,L$, with $d=\sum_ld_l$ entries, $d_l=m_ln_l$. Let $g=(G_1,\dots,G_L)$ be the gradient at the current point, $\|g\|^2=\sum_l\|G_l\|_F^2$. A probe is $E_j=(E_{j,1},\dots,E_{j,L})$; as in EGGROLL, all layers share one scalar per probe. We assume:
+\begin{itemize}[leftmargin=2.6em]
+\item[(A1)] \emph{Exact slopes:} $y_j=\ip{E_j}{g}=\sum_l\ip{E_{j,l}}{G_l}$, $j=1,\dots,N$. (True for \eqref{eq:es} on a quadratic $f$ for every $\sigma$~[2, D]; the error is $O(\sigma^2)$ for a smooth $f$.)
+\item[(A2)] \emph{Probes} are independent of $g$, and either \emph{dense} (i.i.d.\ $N(0,1)$ entries) or \emph{rank-$r$} ($E_{j,l}=AB^\top/\sqrt r$ with i.i.d.\ $N(0,1)$ entries in $A$, $B$; EGGROLL uses $r=1$).
+\end{itemize}
+An \emph{estimator} is any function $\tilde g$ of the data $(E_j,y_j)_{j\le N}$. The ES estimate is $\hat g=\frac1N\sum_jy_jE_j$, with layers $\Gh_l$. The \emph{relative error} is $\err(\tilde g)=\E\|\tilde g-g\|^2/\|g\|^2$ (likewise per layer); $\err(0)=1$ and, for dense probes, $\err(\hat g)=(d+1)/N$.
+
+\textbf{Priors and EB.} By Theorem~\ref{thm:spike}, up to negligible terms every layer of the ES estimate is
+\begin{equation}\label{eq:model}
+\Gh_l=G_l+\nu Z_l,\qquad \nu^2=\|g\|^2/N,\qquad Z_l\ \text{with i.i.d.\ }N(0,1)\text{ entries}.
+\end{equation}
+A \emph{prior} is a probability model for $g$ with \emph{hyperparameters}. The \emph{oracle} has the smallest expected squared error when they are known; an \emph{EB estimator} replaces them by estimates from the same data. We compare three priors:
+\begin{itemize}[leftmargin=2.6em]
+\item[(P0)] isotropic: $g\sim N(0,\tau^2I_d)$; the oracle is $\frac{\tau^2}{\tau^2+\nu^2}\hat g$ (ridge shrinkage).
+\item[(P1)] layer-wise: independent $G_l\sim N(0,\tau_l^2I_{d_l})$; the oracle multiplies layer $l$ by $\frac{\tau_l^2}{\tau_l^2+\nu^2}$.
+\item[(P2)] low-rank: $G_l=\sum_is_{l,i}u_{l,i}v_{l,i}^\top$, random singular vectors; the best rule that keeps the singular vectors of $\Gh_l=\sum_i\hat s_i\hat u_i\hat v_i^\top$ is a shrinkage $\sum_i\eta(\hat s_i)\hat u_i\hat v_i^\top$.
+\end{itemize}
+
+\textbf{Three precise questions.} For one layer write $G\in\R^{m\times n}$ with $m\le n$, $\beta=m/n$, singular values $s_1\ge s_2\ge\dots$
+\begin{itemize}[leftmargin=2.6em]
+\item[(Q1)] Under (P0), how small can the error of any estimator be?
+\item[(Q2)] Under (P1) and (P2), what is the error of the EB estimator, and from which $N$ on are the hyperparameters learnable? What changes for rank-one probes?
+\item[(Q3)] For a quadratic $f$ with Hessian $H$, a step along $U$ decreases $f$ in expectation by at most $\Delta(U)=\max_\eta\E[f(W)-f(W-\eta U)]=(\E\ip{g}{U})^2/(2\,\E\ip{U}{HU})$. How much larger is $\Delta$ for a better estimate than for $\hat g$?
+\end{itemize}
+
+\section{Approach and results}
+Theorems~\ref{thm:spike}, \ref{thm:nogo}, Propositions~\ref{prop:lw}, \ref{prop:cov} and all experiments are ours. Theorem~\ref{thm:risk} combines Theorem~\ref{thm:spike} with known limits~[4,\,5]; Proposition~\ref{prop:ceiling} is an exact form of the analysis of~[14]. Proofs: Appendix~\ref{app:proofs}.
+
+\subsection{The observation model}
+\begin{theorem}[The ES estimate is the gradient plus white noise]\label{thm:spike}
+Assume (A1) and dense probes. For every $g\ne0$, with $u=g/\|g\|$,
+\[
+\hat g\ \overset{d}{=}\ \alpha\,g+\sqrt{\alpha}\,\frac{\|g\|}{\sqrt N}\big(\Gamma-\ip{\Gamma}{u}u\big),
+\]
+where $\Gamma$ has i.i.d.\ $N(0,1)$ entries, $N\alpha\sim\chi^2_N$, and $\Gamma$ and $\alpha$ are independent.
+\end{theorem}
+Since $\alpha\approx1$, this is \eqref{eq:model}. Two facts drive everything below. (i) The noise level is known, $\hat\nu^2=\frac1{N^2}\sum_jy_j^2$, and it is proportional to the size of the gradient itself. (ii) It is the same in all layers, so a layer with a small gradient is buried by the others.
+
+\subsection{Q1: an isotropic prior has nothing to learn}\label{sec:q1}
+\begin{theorem}[No gain without structure]\label{thm:nogo}
+Assume (A1), probes of any law that are independent of $g$, and $N<d$. If the direction of $g$ is uniformly random (any rotation-invariant law with $\E\|g\|^2=1$), then every estimator satisfies $\E\|\tilde g-g\|^2\ge1-N/d$. Hence $\max_{\|g\|=1}\err(\tilde g)\ge1-N/d$.
+\end{theorem}
+\emph{In words:} under (P0), $\nu^2=\|g\|^2/N\approx d\tau^2/N$ grows with $\tau^2$, so the oracle factor $\tau^2/(\tau^2+\nu^2)\approx N/(N+d)$ does not depend on the hyperparameter: there is nothing to learn, and James--Stein or ridge is a change of stepsize~[N]. No estimator beats error $1-N/d$ (the pseudoinverse of~[3] attains it). \emph{A useful prior must prefer some directions.}
+
+\subsection{Q2: a layer-wise prior}\label{sec:q2lw}
+\begin{proposition}[Layer-wise EB]\label{prop:lw}
+Assume (A1) and dense probes. Let $B_l=\|G_l\|_F^2$, $n_l=d_l\|g\|^2/N$, and let $\hat n_l=\frac1{N^2}\sum_jy_j^2\|E_{j,l}\|_F^2$ be the noise energy of layer $l$ measured from the $N$ summands. If $N,d_l\to\infty$ with $B_l/n_l$ fixed, the EB weights $\hat w_l=(1-\hat n_l/\|\Gh_l\|_F^2)_+$ tend to the oracle weights $w_l=B_l/(B_l+n_l)$, and $\hat g^{\,\mathrm{LW}}=(\hat w_l\Gh_l)_l$ satisfies, in probability,
+\[
+\cos^2(\hat g^{\,\mathrm{LW}},g)\ \to\ \sum_l\frac{B_l^2}{(B_l+n_l)\,\|g\|^2},\qquad \frac{\|\hat g^{\,\mathrm{LW}}-g\|^2}{\|g\|^2}\ \to\ 1-\cos^2 .
+\]
+\end{proposition}
+\emph{In words:} a layer is worth its share of the gradient energy against the noise it receives, which grows with its size $d_l$. Unlike James--Stein, these weights change the direction: they trust small layers with a large gradient and mute large ones with a small gradient. $\hat n_l$ needs no model of the probes, so this also works for rank-one probes: in our network (last layer: $47\%$ of $\|g\|^2$, $2\%$ of the parameters) the cosine with the true gradient rises from $0.23$ to $0.54$ at $N=16384$, as predicted ($0.55$).
+
+\subsection{Q2: a low-rank prior}\label{sec:q2}
+Under (P2), the singular values of the noise in \eqref{eq:model} stay below the \emph{noise edge} $\nu(\sqrt m+\sqrt n)$~[16], and strong enough directions of $G_l$ rise above it (Figure~\ref{fig:idea}c), so their strengths, the hyperparameters, can be read off. This gives Algorithm~1.
+
+\par\smallskip\noindent\hfil\fbox{\begin{minipage}{0.965\textwidth}\small
+\textbf{Algorithm 1: empirical Bayes shrinkage of the ES estimate.} \emph{Input:} probes $E_j$, scalars $y_j$. \emph{Cost:} one SVD per layer, no loss evaluation.
+\begin{enumerate}[leftmargin=1.7em,itemsep=0pt]
+\item $\hat\nu^2=\frac1{N^2}\sum_jy_j^2$. For each layer ($m\le n$, $\beta=m/n$): $\Gh=\frac1N\sum_jy_jE_j$, its SVD $\sum_i\hat s_i\hat u_i\hat v_i^\top$, and $\hat n=\frac1{N^2}\sum_jy_j^2\|E_j\|_F^2$.
+\item Empirical null ($\hat c=1$ for dense probes): draw random signs $\epsilon_j=\pm1$; $\hat c=\max\{1,\|\frac1N\sum_j\epsilon_jy_jE_j\|_{\op}/\hat\nu(\sqrt m+\sqrt n)\}$.
+\item Spectral EB: with $\tau=\hat c\,\hat\nu\sqrt n$, replace each $\hat s_i$ by $\tau\varphi(\hat s_i/\tau)$, where $\varphi(t)=\frac1t\sqrt{(t^2-\beta-1)^2-4\beta}$ if $t>1+\sqrt\beta$, else $0$. Let $k$ be the number of nonzero values.
+\item Bulk EB: multiply the other $m-k$ singular values by the James--Stein weight $\hat w=\big(1-\hat n\,\frac{m-k}{m}\big/\sum_{i>k}\hat s_i^2\big)_+$.
+\end{enumerate}
+Steps 1--3: \emph{spectral EB}. Steps 1--4: \emph{spectral + bulk EB}. If $k=0$, step 4 is layer-wise EB (Proposition~\ref{prop:lw}).
+\end{minipage}}\par\smallskip
+
+\begin{theorem}[Detection threshold and error of spectral EB]\label{thm:risk}
+Assume (A1) and dense probes. Let $m,n,N\to\infty$ with $m/n\to\beta\in(0,1]$, and let $G$ have a fixed rank $k$ and fixed ratios $x_i=s_i/(\nu\sqrt n)$, $i\le k$. Then the spectral EB estimate $\Sh(\Gh)$ satisfies, almost surely,
+\begin{gather}
+\frac{\|\Sh(\Gh)-G\|_F^2}{\nu^2n}\to\sum_{i=1}^kR(x_i),\qquad
+R(x)=\begin{cases}x^2-\dfrac{(x^4-\beta)^2}{x^2(x^2+\beta)(x^2+1)},&x>\beta^{1/4}\ \text{(detected)},\\[0.6em] x^2,&x\le\beta^{1/4}\ \text{(lost)},\end{cases}\notag\\
+x_i>\beta^{1/4}\iff N>N_i^\star:=\sqrt{mn}\,\frac{\|g\|^2}{s_i^2},\qquad\text{and}\qquad R(x)\to1+\beta\ \text{ as }x\to\infty .\label{eq:Nstar}
+\end{gather}
+\end{theorem}
+\emph{In words:} above the threshold, the strength $x_i$ can be estimated from $\hat s_i$ and EB attains the oracle error $R(x_i)$: a detected direction costs $\nu^2(m+n)$ instead of a share of the total noise $\nu^2mn$, so the error of the layer drops by up to $mn/(k(m+n))$, i.e.\ $w/(2k)$ for a square layer of width $w$. Below it, $\hat s_i$ carries no information about $x_i$ and the direction is lost. For one layer $N_1^\star=\sqrt{mn}\,\|G\|_F^2/s_1^2$, so the prior becomes learnable when $N\sim\sqrt d$, far below $d$. Figure~\ref{fig:risk}a confirms the formula (no free parameter). Given the true rank, the recovery of~[3] is exact from about $3k(m+n-k)$ probes (Table~\ref{tab:recovery}); EB needs no rank and is never worse than the zero estimate.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_risk.pdf}
+\caption{$G$ is $80\times120$ with singular values $\propto(1,0.6,0.35)$; $d=9600$; 20 repetitions. (a) ES estimate and spectral EB; lines: $(d+1)/N$ and Theorem~\ref{thm:risk}; dotted: thresholds \eqref{eq:Nstar}. (b) Spectral EB with three kinds of probes. (c) Largest singular value of the noise $\Gh-G$ over the white-noise edge $\nu(\sqrt m+\sqrt n)$.}\label{fig:risk}
+\end{figure}
+
+\subsection{Rank-one probes need an empirical null}\label{sec:null}
+\begin{proposition}[Noise covariance for rank-$r$ probes]\label{prop:cov}
+Assume (A1), one layer and rank-$r$ probes. Then
+\[
+N\,\E\big[(\Gh-G)(\Gh-G)^\top\big]=\Big(n+\frac2r\Big)\|G\|_F^2\,I_m+\Big(\frac{2n}{r}+1+\frac2r\Big)GG^\top\qquad(\text{dense probes: }n\|G\|_F^2I_m+GG^\top).
+\]
+\end{proposition}
+\emph{In words:} EGGROLL's rank-one probes break model \eqref{eq:model}. The white part (first term) hardly depends on $r$, which is why the total error does not~[2]. But the extra noise lies along the singular directions of $G$ itself, where the variance grows by a factor up to $3$ for $r=1$, and heavy tails add to it (Appendix~\ref{app:proofs}). So the theoretical edge is too low (by a factor $2.5$ at $N=60$, still $1.09$ at $N=10^4$; Figure~\ref{fig:risk}c), and spectral EB with it is far worse than the zero estimate (Table~\ref{tab:flip}). Following Efron's empirical null~[22], step 2 of Algorithm~1 measures the edge from the data instead: random signs $\epsilon_j$ remove the signal from $\sum_j\epsilon_jy_jE_j$ (its mean is zero) but keep the noise, so its top singular value is a draw of the null edge. Rank-one probes then need 2 to 2.5 times more probes than dense ones (Figure~\ref{fig:risk}b). \emph{A higher probe rank does not make the ES estimate more accurate, but it makes it easier to denoise.}
+
+\subsection{Q3: a better estimate helps descent only in a window}\label{sec:q3}
+\begin{proposition}[What a perfect estimate can gain]\label{prop:ceiling}
+Assume (A1), dense probes, and a quadratic $f$ with Hessian $H\succeq0$ and $\ip{g}{Hg}>0$. Then, with $\Delta$ as in (Q3),
+\[
+\frac{\Delta(g)}{\Delta(\hat g)}=1+\frac{1+T}{N},\qquad T=\frac{\tr(H)\,\|g\|^2}{\ip{g}{Hg}},
+\]
+and every unbiased estimator $U$ satisfies $\Delta(U)\le\Delta(g)$.
+\end{proposition}
+\emph{In words:} the ES noise is spread over all directions and only meets the average curvature $\tr(H)/d$. If $H=hI$, then $T=d$ and the noise costs the full factor $d/N$. If $H$ has a few large eigenvalues and $g$ lies along them, $T$ is about the effective rank $\tr(H)/\lambda_{\max}(H)$ of~[14], possibly far below $d$: most of the noise falls in flat directions and costs nothing.
+
+\textbf{A window.} EB changes the estimate only if $N>N^\star$, and even a perfect estimate gains only the factor $1+(1+T)/N$. So EB can speed up descent only if $N^\star<N\lesssim T$: EB minimizes the squared error, but a gradient step pays for errors weighted by curvature. Two tests (rank-one probes):
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_descent_eb.pdf}
+\caption{Rank-one probes. (a) Quadratic, $H=I$, $N=4000$ per step, best stepsize per method. (b) Network after 100 gradient steps: cosine with the true gradient; dotted: Proposition~\ref{prop:lw}. (c) Network training, $N=16384$; each EB method at its best stable stepsize $\eta$.}\label{fig:descent}
+\end{figure}
+
+\emph{(a) Inside the window.} $f(W)=\frac12\|W-W^\star\|_F^2$ with a rank-3 target $W^\star\in\R^{200\times200}$ and $N=4000$ probes per step: $N_1^\star=311$, $T=d=40000$, and the exact gradient is $11$ times better per step. ES needs 50 steps to reduce the loss 100-fold; the exact gradient and the recovery of~[3] need one (Figure~\ref{fig:descent}a). Spectral EB removes $58\%$ of the loss in its first step (ES: $9\%$) but then stalls, because its prior becomes wrong: its own errors leave residuals spread over many directions near the detection level (Table~\ref{tab:stall}). Spectral + bulk EB learns this: its bulk weight starts at $0$ and rises by itself to about $N/(N+d)\approx0.09$, and it needs 32 steps instead of 50. With a decaying spectrum ($T=210<N$, outside the window) all methods are about equally fast (Figure~\ref{fig:decaying}).
+
+\emph{(b) A neural network: outside the window.} A tanh network $64$--$512$--$512$--$10$ on 256 \texttt{digits} images ($d=300{,}032$), rank-one probes on all three matrices, one shared scalar. The layer gradients have stable rank $\|G\|_F^2/s_1^2$ between 3 and 5; after 100 gradient steps $N_1^\star=6641$, $5554$, $630$ for the three layers, while $T$ stays between $80$ and $580$ along training (Table~\ref{tab:curv}). EB improves the direction (Figure~\ref{fig:descent}b, Table~\ref{tab:ebcos}): at small $N$ only layer energies are learnable and layer-wise EB is best, at large $N$ spectral EB takes over, and spectral + bulk EB is the best of both at every $N$ (cosine $0.58$ at $N=16384$; ES: $0.23$). But $N^\star>T$ in the large layers, so the window is empty: ES already trains as fast as the exact gradient, and both EB estimates are slower at their best stable stepsize (loss after 50 steps: ES $0.0038$, exact gradient $0.0047$, layer-wise EB $0.0062$, spectral + bulk EB $0.030$; Figure~\ref{fig:descent}c, Table~\ref{tab:train}).
+
+\section{Discussion and limitations}
+\textbf{What the results establish.} \emph{Which priors can be learned from the same evaluations?} Not an isotropic one: the ES noise scales with the gradient, so James--Stein is a fixed stepsize and no estimator beats error $1-N/d$. Structured priors can: layer energies at every $N$, singular values from $N^\star\sim\sqrt{mn}$ on, and spectral + bulk EB picks the right structure for each $N$ by itself. \emph{Does EB train faster?} Only if $N\lesssim T$, a condition on the loss, not on the estimator. It limits every unbiased variance reduction for ES, including the baseline of~[2], and a biased EB estimate can train more slowly than ES while being far more accurate. For ES training, EB should target the curvature-weighted error $\ip{\tilde g-g}{H(\tilde g-g)}$, not $\|\tilde g-g\|^2$.
+
+\textbf{Which assumptions matter.} (A1) needs a small radius $\sigma$. Theorems~\ref{thm:spike}, \ref{thm:risk} and Proposition~\ref{prop:lw} assume dense probes and large dimensions; for rank-one probes we have the covariance, the empirical null and simulations. EB is only as good as its prior class (the stall). Proposition~\ref{prop:ceiling} is for quadratics; in the network, large stepsizes cause loss spikes followed by very low losses for all methods, which our analysis does not cover. One small network, one seed, plain updates.
+
+\textbf{What remains unresolved.} EB for the curvature-weighted loss; priors that persist over steps (hierarchical EB in time); nonparametric EB for the spectrum~[23]; Adam-type updates; and large models (for a $4096\times4096$ layer and $N=2^{18}$, spectral detection needs a direction with over $1.6\%$ of $\|g\|^2$; [14] suggests a small $T$ in fine-tuning).
+
+\section{References and supporting material}
+Code and reproduction details: Appendix~\ref{app:exp}. Use of AI (Claude, Anthropic): Appendix~\ref{app:ai}.
+
+{\small
+\begin{itemize}[leftmargin=2.2em,itemsep=0pt]
+\item[{[1]}] B. Sarkar et al. Evolution strategies at the hyperscale. arXiv:2511.16652, 2025.
+\item[{[2]}] E. C. Kaya, A. Hashemi. EGGROLL, unrolled: understanding and improving low-rank evolution strategies at scale. arXiv:2609.10980, 2026.
+\item[{[3]}] S. Allen, C. Cherry, A. Eck, S. Becker, D. McKenzie. Gradient-free optimization for matrix functions. arXiv:2609.03170, 2026.
+\item[{[4]}] M. Gavish, D. L. Donoho. Optimal shrinkage of singular values. \emph{IEEE Trans.\ Inf.\ Theory} 63(4), 2017.
+\item[{[5]}] F. Benaych-Georges, R. R. Nadakuditi. The singular values and vectors of low rank perturbations of large rectangular random matrices. \emph{J. Multivariate Anal.} 111, 2012.
+\item[{[6]}] B. Recht, M. Fazel, P. A. Parrilo. Guaranteed minimum-rank solutions of linear matrix equations via nuclear norm minimization. \emph{SIAM Review} 52(3), 2010.
+\item[{[7]}] P. Jain, R. Meka, I. Dhillon. Guaranteed rank minimization via singular value projection. \emph{NeurIPS}, 2010.
+\item[{[8]}] Y. Wang, S. Du, S. Balakrishnan, A. Singh. Stochastic zeroth-order optimization in high dimensions. \emph{AISTATS}, 2018.
+\item[{[9]}] H. Cai, D. McKenzie, W. Yin, Z. Zhang. Zeroth-order regularized optimization (ZORO): approximately sparse gradients and adaptive sampling. \emph{SIAM J. Optim.} 32(2), 2022.
+\item[{[10]}] N. Maheswaranathan, L. Metz, G. Tucker, D. Choi, J. Sohl-Dickstein. Guided evolutionary strategies: augmenting random search with surrogate gradients. \emph{ICML}, 2019.
+\item[{[11]}] K. Choromanski, A. Pacchiano, J. Parker-Holder, Y. Tang, V. Sindhwani. From complexity to simplicity: adaptive ES-active subspaces for blackbox optimization. \emph{NeurIPS}, 2019.
+\item[{[12]}] Y. Chen, Y. Zhang, L. Cao, K. Yuan, Z. Wen. Enhancing zeroth-order fine-tuning for language models with low-rank structures. \emph{ICLR}, 2025.
+\item[{[13]}] J. Zhao, Z. Zhang, B. Chen, Z. Wang, A. Anandkumar, Y. Tian. GaLore: memory-efficient LLM training by gradient low-rank projection. \emph{ICML}, 2024.
+\item[{[14]}] S. Malladi, T. Gao, E. Nichani, A. Damian, J. D. Lee, D. Chen, S. Arora. Fine-tuning language models with just forward passes. \emph{NeurIPS}, 2023.
+\item[{[15]}] J. Tanner, K. Wei. Normalized iterative hard thresholding for matrix completion. \emph{SIAM J. Sci.\ Comput.} 35(5), 2013.
+\item[{[16]}] R. Vershynin. Introduction to the non-asymptotic analysis of random matrices. In \emph{Compressed Sensing}, Cambridge Univ.\ Press, 2012.
+\item[{[17]}] H. Robbins. An empirical Bayes approach to statistics. \emph{Proc.\ Third Berkeley Symp.\ Math.\ Statist.\ Probab.}, 1956.
+\item[{[18]}] W. James, C. Stein. Estimation with quadratic loss. \emph{Proc.\ Fourth Berkeley Symp.\ Math.\ Statist.\ Probab.}, 1961.
+\item[{[19]}] B. Efron, C. Morris. Stein's estimation rule and its competitors---an empirical Bayes approach. \emph{J. Amer.\ Statist.\ Assoc.} 68(341), 1973.
+\item[{[20]}] B. Efron, C. Morris. Empirical Bayes on vector observations: an extension of Stein's method. \emph{Biometrika} 59(2), 1972.
+\item[{[21]}] T. T. Cai. Adaptive wavelet estimation: a block thresholding and oracle inequality approach. \emph{Ann.\ Statist.} 27(3), 1999.
+\item[{[22]}] B. Efron. Large-scale simultaneous hypothesis testing: the choice of a null hypothesis. \emph{J. Amer.\ Statist.\ Assoc.} 99(465), 2004.
+\item[{[23]}] X. Zhong, C. Su, Z. Fan. Empirical Bayes PCA in high dimensions. \emph{J. R. Stat.\ Soc.\ B} 84(3), 2022.
+\item[{[D]}] Our draft. \emph{Quadratic stability and excess risk of EGGROLL}, 2026.
+\item[{[N]}] Our notes. \emph{Variance reduction for low-rank evolution strategies: curvature noise, perturbation radius, and factor design}, November 2026.
+\end{itemize}}
+
+\newpage
+\appendix
+\input{appendix_v2}
+\end{document}
