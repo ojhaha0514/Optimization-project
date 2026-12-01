@@ -112,3 +112,23 @@ for name, subs in [("flip", [("Theorem 3 (dense probes)", "Theorem~\\ref{thm:ris
         assert a in txt, (name, a)
         txt = txt.replace(a, b)
     open("../report/tab_%s_v2.tex" % name, "w").write(txt)
+
+if os.path.exists("results_nn_eb_smallN.json"):
+    r = json.load(open("results_nn_eb_smallN.json"))
+    src = open("figs.py").read(); ns = {"np": np}
+    exec(src[src.index("def is_stable"):src.index("def best_stable")], ns)
+    rows = []
+    for N in (256, 64):
+        for m, name in (("es", "ES"), ("lw", "layer-wise EB")):
+            keys = [k for k in r if k.startswith("%s|N=%d|" % (m, N))]
+            etas = sorted(float(k.split("=")[2]) for k in keys)
+            best = None
+            for k in keys:
+                if all(ns["is_stable"](c) for c in r[k]):
+                    fin = np.array([c[25] for c in r[k]])
+                    if best is None or fin.mean() < best[1].mean():
+                        best = (float(k.split("=")[2]), fin)
+            rows.append(["%d" % N, name, "%g--%g" % (etas[0], etas[-1]), "%g" % best[0],
+                         "%s\\ \\ [%s, %s]" % (f(best[1].mean()), f(best[1].min()), f(best[1].max()))])
+    write("eb_smallN", rows)
+    print(open("../report/tab_eb_smallN.tex").read())
