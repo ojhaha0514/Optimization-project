@@ -5,6 +5,7 @@ Final project (Optimization for Data Science, Autumn 2026):
 A low-rank prior, a sharp threshold, and why a better estimate need not train faster.
 
 - `report/report.pdf` — the final report (5 pages, references, appendix). Source: `report/report.tex`, `report/appendix.tex`.
+- `report/report_v2.pdf` — second version, framed as **empirical Bayes** (adds layer-wise EB and spectral + bulk EB). Source: `report/report_v2.tex`, `report/appendix_v2.tex`. Not yet cut to 5 pages.
 - `code/` — all experiments (numpy; scikit-learn for the data; matplotlib for the figures).
 - `prior_notes/` — our earlier draft and notes that this project starts from.
 
@@ -22,10 +23,17 @@ python3 exp_nn_wide.py         # Figure 3b, Table 5               (~5 min)
 python3 exp_nn_curvature.py    # Table 6                          (~1 min)
 python3 exp_nn_wide_train.py   # Figure 3c, Table 7               (~1 h)
 python3 exp_nn.py              # small network, finite differences
+# report v2 (empirical Bayes) additionally:
+python3 exp_nn_eb.py           # v2 Figure 3b, Table 5            (~5 min)
+python3 exp_eb_descent.py      # v2 Figure 3a, Figure 4           (~3 min)
+python3 exp_nn_eb_train.py     # v2 Figure 3c, Table 8            (~10 min)
+python3 exp_nn_wide_train_more.py  # exact gradient / ES at large stepsizes (v2 Table 8)
+python3 exp_nn_gd_layerwise.py # control: exact gradient with layer-wise EB stepsizes
 python3 check_fd.py            # finite differences vs exact slopes
 python3 figs.py                # writes report/fig_*.pdf
 python3 tables.py              # writes report/tab_*.tex
-cd ../report && pdflatex report && pdflatex report
+cd ../report && pdflatex report && pdflatex report      # v1
+pdflatex report_v2 && pdflatex report_v2                     # v2
 ```
 
 `code/shrink.py` holds the method: the ES estimate, Algorithm 1 (optimal singular-value shrinkage with

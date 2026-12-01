@@ -105,3 +105,40 @@ def niht(y, P, rank, iters=100, tol=1e-8):
         U = Uf[:, :rank]
         G = (U * s[:rank]) @ Vt[:rank]
     return G
+
+
+# ---------------------------------------------------------------- empirical Bayes helpers (report v2)
+def noise_energy(y, P):
+    """Estimate of the noise energy E||Ghat - G||_F^2 of one layer from the N summands themselves:
+    (1/N^2) sum_j y_j^2 ||E_j||_F^2 (unbiased up to ||G||_F^2 / N). Needs no model of the probes."""
+    N = len(y)
+    if isinstance(P, tuple):
+        A, B = P
+        r = A.shape[2]
+        if r == 1:
+            e2 = (A[:, :, 0] ** 2).sum(1) * (B[:, :, 0] ** 2).sum(1)
+        else:
+            e2 = np.einsum("jmr,jms,jns,jnr->j", A, A, B, B, optimize=True) / r
+    else:
+        e2 = (P ** 2).sum((1, 2))
+    return float((y ** 2 * e2).sum() / N ** 2)
+
+
+def js_weight(Ghat, noise):
+    """James-Stein weight (1 - noise / ||Ghat||^2)_+ : the empirical Bayes estimate of B / (B + noise)."""
+    return max(0.0, 1.0 - noise / max(float((Ghat ** 2).sum()), 1e-300))
+
+
+def eb_two_level(Ghat, nu, noise, scale=1.0):
+    """Spectral EB for the detected singular directions (optimal shrinker) plus a James-Stein weight,
+    learned from the data, for the undetected part (the 'bulk'). Returns (estimate, bulk weight, #detected)."""
+    m, n = Ghat.shape
+    U, s, Vt = np.linalg.svd(Ghat, full_matrices=False)
+    big, beta, mm = max(m, n), min(m, n) / max(m, n), min(m, n)
+    tau = scale * nu * np.sqrt(big)
+    s2 = shrinker(s / tau, beta) * tau
+    det = s2 > 0
+    k = int(det.sum())
+    noise_bulk = noise * (mm - k) / mm            # white noise spreads evenly over the mm singular directions
+    w = max(0.0, 1.0 - noise_bulk / max(float((s[~det] ** 2).sum()), 1e-300))
+    return (U * np.where(det, s2, w * s)) @ Vt, w, k

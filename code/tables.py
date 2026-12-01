@@ -69,3 +69,46 @@ for k in ["rank1", "rank4"]:
     print("sign-flip estimate (before the factor 1.1) against the true noise edge,", k, ": largest relative deviation %.3f" % dev.max())
 for n in ["flip", "recovery", "stall", "nn", "curv", "train"]:
     print("---", n); print(open("../report/tab_%s.tex" % n).read())
+
+# ============================================================== report v2 (empirical Bayes)
+import os
+if os.path.exists("results_nn_eb.json"):
+    r = json.load(open("results_nn_eb.json")); s = r["states"]["gd100"]
+    rows = [["ES (and isotropic EB)"] + ["%.2f" % v for v in s["cos"]["es"]],
+            ["layer-wise EB"] + ["%.2f" % v for v in s["cos"]["lw"]],
+            ["\\quad prediction (Proposition~\\ref{prop:lw})"] + ["%.2f" % v for v in s["cos_lw_pred"]],
+            ["spectral EB"] + ["%.2f" % v for v in s["cos"]["shrink"]],
+            ["spectral + bulk EB"] + ["%.2f" % v for v in s["cos"]["eb"]], [],
+            ["layer-wise weights $\\hat w_1,\\hat w_2,\\hat w_3$"] + [", ".join("%.2f" % L["w_lw"][k] for L in s["layers"]) for k in range(len(r["Ns"]))],
+            ["directions kept by spectral EB"] + [", ".join("%d" % L["k_det"][k] for L in s["layers"]) for k in range(len(r["Ns"]))]]
+    write("eb_cos", rows)
+    dev = max(abs(L["noise_ratio"][k] - 1) for st in r["states"].values() for L in st["layers"] for k in range(len(r["Ns"])))
+    print("noise-energy estimate / rank-one formula: largest deviation from 1 = %.3f" % dev)
+if os.path.exists("results_nn_eb_train.json"):
+    t = json.load(open("results_nn_wide_train.json")); te = json.load(open("results_nn_eb_train.json"))
+    etas = (0.6, 1.2, 2.4, 4.8, 9.6, 19.2)
+
+    def c2(cur):
+        if cur is None:
+            return "--"
+        cur = np.array(cur); v = cur[25]
+        if not np.isfinite(v) or v > cur[0]:
+            return "div."
+        spike = np.isfinite(cur).all() and (cur[1:] / cur[:-1]).max() > 2.0
+        return f(v) + ("$^\\dagger$" if spike else "")
+    rows = [["exact gradient"] + [c2(t.get("gd|eta=%g|w=0|N=16384" % e)) for e in etas],
+            ["ES"] + [c2(t.get("es|eta=%g|w=0|N=16384" % e)) for e in etas],
+            ["spectral EB"] + [c2(t.get("two|eta=%g|w=0|N=16384" % e)) for e in etas],
+            ["layer-wise EB"] + [c2(te.get("lw|eta=%g" % e, {}).get("curve")) for e in etas],
+            ["spectral + bulk EB"] + [c2(te.get("eb|eta=%g" % e, {}).get("curve")) for e in etas]]
+    write("eb_train", rows)
+    print(open("../report/tab_eb_train.tex").read())
+
+# v2 copies of the shared tables, with the v2 names (spectral EB) and label-based theorem numbers
+for name, subs in [("flip", [("Theorem 3 (dense probes)", "Theorem~\\ref{thm:risk} (dense probes)")]),
+                   ("recovery", [("Algorithm 1", "spectral EB")]), ("stall", []), ("nn", []), ("curv", [])]:
+    txt = open("../report/tab_%s.tex" % name).read()
+    for a, b in subs:
+        assert a in txt, (name, a)
+        txt = txt.replace(a, b)
+    open("../report/tab_%s_v2.tex" % name, "w").write(txt)

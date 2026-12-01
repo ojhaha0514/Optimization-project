@@ -18,7 +18,7 @@ plt.rcParams.update({
     "legend.frameon": False, "pdf.fonttype": 42, "axes.titlepad": 5, "xtick.major.size": 2.5, "ytick.major.size": 2.5,
     "xtick.minor.size": 0, "ytick.minor.size": 0, "axes.axisbelow": True})
 MK = dict(markeredgecolor="white", markeredgewidth=0.5)   # white ring around markers
-which = sys.argv[1:] or ["1", "2", "3", "A"]
+which = sys.argv[1:] or ["1", "2", "3", "A", "3e", "Ae"]
 
 
 def title(ax, s):
@@ -124,3 +124,62 @@ if "A" in which:   # -----------------------------------------------------------
     a.legend(loc="upper right", handlelength=1.8, labelspacing=0.2)
     fig.tight_layout(pad=0.3); fig.savefig("../report/fig_decaying.pdf")
     print("appendix figure written")
+
+# ============================================================== report v2 (empirical Bayes)
+def is_stable(c):
+    """No loss spike: finite, ends below the initial loss, and never rises by more than a factor 2 between two
+    recorded steps (every 2 steps). The same rule marks spikes in the v2 training table."""
+    c = np.array(c)
+    return bool(np.isfinite(c).all() and c[-1] < c[0] and (c[1:] / c[:-1]).max() <= 2.0)
+
+
+def best_stable(curves):
+    """curves: {eta: list}; the stable run with the lowest loss after 50 steps."""
+    ok = {e: c for e, c in curves.items() if is_stable(c)}
+    e = min(ok, key=lambda e: ok[e][25]); return e, ok[e]
+
+
+if "3e" in which:   # ------------------------------------------------------------- v2 Figure 3
+    q = json.load(open("results_descent.json"))["isotropic"]; qe = json.load(open("results_eb_descent.json"))["isotropic"]
+    w = json.load(open("results_nn_eb.json")); t = json.load(open("results_nn_wide_train.json")); te = json.load(open("results_nn_eb_train.json"))
+    DASH = (0, (3, 1.5))
+    fig, ax = plt.subplots(1, 3, figsize=(6.5, 1.62))
+    a = ax[0]; st = np.arange(120)
+    for c, col, ls, lw in [(q["gd"]["curve"], INK2, "-", 1.5), (q["es"]["curve"], BLUE, "-", 1.5), (q["shrink"]["curve"], ORANGE, "-", 1.5), (qe["curve"], ORANGE, DASH, 1.2)]:
+        a.semilogy(st, np.maximum(np.array(c), 1e-9), color=col, ls=ls, lw=lw)
+    a.set_ylim(1e-6, 3); a.set_xlim(-3, 120); a.set_xlabel("step", labelpad=1); a.set_ylabel("loss / initial loss")
+    a.text(5, 2.2e-6, "exact gradient,\nrecovery [3]:\none step", fontsize=6.8, va="bottom", linespacing=1.0)
+    a.text(60, 2.2e-2, "ES", fontsize=6.8); a.text(118, 1.1e-2, "spectral EB", fontsize=6.8, ha="right")
+    a.annotate("spectral\n+ bulk EB", xy=(92, 2.5e-5), xytext=(62, 1.6e-6), fontsize=6.8, linespacing=1.0, va="bottom",
+               arrowprops=dict(arrowstyle="-", color=INK2, lw=0.6, shrinkA=0, shrinkB=1))
+    title(a, "(a) quadratic, $H=I$")
+    a = ax[1]; Ns = np.array(w["Ns"]); sN = w["states"]["gd100"]
+    a.semilogx(Ns, sN["cos_lw_pred"], ":", color=AQUA, lw=1.0, label="Prop. 3")
+    for key, col, mk, ls, lab in [("es", BLUE, "o", "-", "ES"), ("lw", AQUA, "^", "-", "layer-wise EB"), ("shrink", ORANGE, "s", "-", "spectral EB"), ("eb", ORANGE, "D", DASH, "spectral + bulk EB")]:
+        a.semilogx(Ns, sN["cos"][key], marker=mk, color=col, ls=ls, lw=1.1, ms=3.8 if mk != "D" else 3.2, label=lab, **MK)
+    a.set_ylim(0, 1); a.set_xlim(800, 85000); a.set_xlabel("number of probes $N$", labelpad=1); a.set_ylabel("cosine with true gradient")
+    h, l = a.get_legend_handles_labels(); a.legend(h[1:] + h[:1], l[1:] + l[:1], loc="upper left", handlelength=1.8, labelspacing=0.15, borderaxespad=0.1, fontsize=6.4)
+    title(a, "(b) network: direction")
+    a = ax[2]; st = np.arange(0, 60, 2)
+    lw_curves = {float(k.split("=")[1]): v["curve"] for k, v in te.items() if k.startswith("lw|")}
+    eb_curves = {float(k.split("=")[1]): v["curve"] for k, v in te.items() if k.startswith("eb|")}
+    e_lw, c_lw = best_stable(lw_curves); e_eb, c_eb = best_stable(eb_curves)
+    for c, col, ls, lw, lab in [(t["gd|eta=1.2|w=0|N=16384"], INK2, "-", 1.5, "exact gradient ($\\eta$=1.2)"), (t["es|eta=1.2|w=0|N=16384"], BLUE, "-", 1.5, "ES ($\\eta$=1.2)"),
+                                (c_lw, AQUA, "-", 1.5, "layer-wise EB ($\\eta$=%g)" % e_lw), (c_eb, ORANGE, DASH, 1.2, "spectral + bulk EB ($\\eta$=%g)" % e_eb)]:
+        a.semilogy(st, c, color=col, ls=ls, lw=lw, label=lab)
+    a.legend(loc="upper right", handlelength=1.7, labelspacing=0.15, borderaxespad=0.1, fontsize=6.0)
+    a.set_ylim(2e-3, 3); a.set_xlabel("step", labelpad=1); a.set_ylabel("training loss")
+    title(a, "(c) network: training")
+    fig.tight_layout(pad=0.3, w_pad=0.9); fig.savefig("../report/fig_descent_eb.pdf")
+    print("v2 fig 3 written; best stable stepsizes: layer-wise EB %g, spectral + bulk EB %g" % (e_lw, e_eb))
+
+if "Ae" in which:   # ------------------------------------------------------------- v2 appendix figure: decaying spectrum
+    q = json.load(open("results_descent.json"))["decaying"]; qe = json.load(open("results_eb_descent.json"))["decaying"]
+    fig, a = plt.subplots(figsize=(3.0, 1.9)); st = np.arange(120)
+    for c, col, ls, lw, lab in [(q["gd"]["curve"], INK2, "-", 1.5, "exact gradient"), (q["es"]["curve"], BLUE, "-", 1.5, "ES"), (q["shrink"]["curve"], ORANGE, "-", 1.5, "spectral EB"),
+                                (qe["curve"], ORANGE, (0, (3, 1.5)), 1.2, "spectral + bulk EB")]:
+        a.semilogy(st, c, color=col, ls=ls, lw=lw, label=lab)
+    a.set_ylim(0.2, 1.1); a.set_yticks([0.2, 0.3, 0.5, 1.0]); a.set_yticklabels(["0.2", "0.3", "0.5", "1"]); a.set_xlabel("step", labelpad=1); a.set_ylabel("loss / initial loss")
+    a.legend(loc="upper right", handlelength=1.8, labelspacing=0.2)
+    fig.tight_layout(pad=0.3); fig.savefig("../report/fig_decaying_eb.pdf")
+    print("v2 appendix figure written")
