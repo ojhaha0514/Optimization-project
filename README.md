@@ -29,6 +29,7 @@ python3 exp_eb_descent.py      # v2 Figure 3a, Figure 4           (~3 min)
 python3 exp_nn_eb_train.py     # v2 Figure 3c, Table 8            (~10 min)
 python3 exp_nn_wide_train_more.py  # exact gradient / ES at large stepsizes (v2 Table 8)
 python3 exp_nn_gd_layerwise.py # control: exact gradient with layer-wise EB stepsizes
+python3 exp_nn_eb_smallN.py    # v2 Table 9: training inside the window (N = 64, 256), 3 seeds
 python3 check_fd.py            # finite differences vs exact slopes
 python3 figs.py                # writes report/fig_*.pdf
 python3 tables.py              # writes report/tab_*.tex
