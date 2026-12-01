@@ -5,7 +5,7 @@ Final project (Optimization for Data Science, Autumn 2026):
 better gradient estimates, but not faster training.
 
 - `report/report.pdf` — the final report (main text, references, appendix). Source: `report/report.tex`, `report/appendix.tex`.
-  Not yet cut to the 5-page limit.
+  Main text: 5 pages (references not counted); details of the algorithm, proofs and experiments are in the appendix.
 - `code/` — all experiments (numpy; scikit-learn for the data; matplotlib for the figures).
 - `lectures/` — course lecture notes (also public on the course website, https://mateodd25.github.io/opti-ds/).
 - `prior_notes/` — our earlier draft and notes that this project starts from.
