@@ -1,4 +1,6 @@
 """Make the figures of the report from the results files.  Usage: python3 figs.py [1] [2] [3] [A]
+Names: singular-value shrinkage = spectral step of Algorithm 1; block James-Stein = one weight per layer;
+Algorithm 1 = both steps (spectral step + James-Stein weight for the rest).
 Colors: validated categorical palette (blue, orange, aqua for the estimators; green, violet, red for the
 probe types), a blue-gray-red diverging map for the heatmaps, gray ink for references."""
 import json, sys, numpy as np, matplotlib
@@ -18,7 +20,7 @@ plt.rcParams.update({
     "legend.frameon": False, "pdf.fonttype": 42, "axes.titlepad": 5, "xtick.major.size": 2.5, "ytick.major.size": 2.5,
     "xtick.minor.size": 0, "ytick.minor.size": 0, "axes.axisbelow": True})
 MK = dict(markeredgecolor="white", markeredgewidth=0.5)   # white ring around markers
-which = sys.argv[1:] or ["1", "2", "3", "A", "3e", "Ae"]
+which = sys.argv[1:] or ["1", "2", "3", "A"]
 
 
 def title(ax, s):
@@ -86,49 +88,9 @@ if "2" in which:   # -----------------------------------------------------------
     fig.tight_layout(pad=0.3, w_pad=0.9); fig.savefig("../report/fig_risk.pdf")
     print("fig 2 written")
 
-if "3" in which:   # ------------------------------------------------------------- Figure 3: does it speed up descent?
-    q = json.load(open("results_descent.json"))["isotropic"]; w = json.load(open("results_nn_wide.json")); t = json.load(open("results_nn_wide_train.json"))
-    fig, ax = plt.subplots(1, 3, figsize=(6.5, 1.54))
-    a = ax[0]; st = np.arange(120)
-    for key, col, ls, lw in [("gd", INK2, "-", 1.5), ("niht", AQUA, "-", 1.5), ("es", BLUE, "-", 1.5), ("shrink", ORANGE, "-", 1.5), ("two", ORANGE, (0, (3, 1.5)), 1.2)]:
-        a.semilogy(st, np.maximum(np.array(q[key]["curve"]), 1e-9), color=col, ls=ls, lw=lw)
-    a.set_ylim(1e-6, 3); a.set_xlim(-3, 120); a.set_xlabel("step", labelpad=1); a.set_ylabel("loss / initial loss")
-    a.text(5, 2.2e-6, "exact gradient,\nrecovery [3]:\none step", fontsize=6.8, va="bottom", linespacing=1.0)
-    a.text(54, 2.2e-2, "ES", fontsize=6.8); a.text(118, 1.1e-2, "shrinkage", fontsize=6.8, ha="right"); a.text(66, 9e-6, "two-level", fontsize=6.8, ha="left")
-    title(a, "(a) quadratic, $H=I$")
-    a = ax[1]; Ns = np.array(w["Ns"]); sN = w["states"]["gd100"]
-    a.semilogx(Ns, np.sqrt(Ns / (Ns + sN["d"])), "-", color=BLUE, lw=1.0)
-    a.semilogx(Ns, sN["cos"]["es"], "o", color=BLUE, **MK); a.semilogx(Ns, sN["cos"]["shrink"], "o-", color=ORANGE, lw=1.1, **MK)
-    for L in sN["layers"]:
-        a.axvline(L["Nstar"], color=INK2, lw=0.7, ls=(0, (1, 2)))
-        a.text(30000, 0.2, "ES", fontsize=6.8); a.text(48000, 0.88, "shrinkage", fontsize=6.8, ha="right")
-    a.set_ylim(0, 1); a.set_xlim(480, 90000); a.set_xlabel("number of probes $N$", labelpad=1); a.set_ylabel("cosine with true gradient")
-    title(a, "(b) network: direction")
-    a = ax[2]; st = np.arange(0, 60, 2)
-    for key, col, ls, lw, lab in [("two|eta=1.2|w=0|N=16384", ORANGE, "-", 1.5, "shrinkage"), ("two|eta=1.2|w=1|N=16384", ORANGE, (0, (3, 1.5)), 1.2, "two-level"),
-                                  ("gd|eta=1.2|w=0|N=16384", INK2, "-", 1.5, "exact gradient"), ("es|eta=1.2|w=0|N=16384", BLUE, "-", 1.5, "ES")]:
-        a.semilogy(st, t[key], color=col, ls=ls, lw=lw, label=lab)
-    a.legend(loc="upper right", handlelength=1.7, labelspacing=0.15, borderaxespad=0.1)
-    a.set_ylim(2e-3, 3); a.set_xlabel("step", labelpad=1); a.set_ylabel("training loss")
-    title(a, "(c) network: training")
-    fig.tight_layout(pad=0.3, w_pad=0.9); fig.savefig("../report/fig_descent.pdf")
-    print("fig 3 written")
-
-if "A" in which:   # ------------------------------------------------------------- appendix: quadratic with decaying spectrum
-    q = json.load(open("results_descent.json"))["decaying"]
-    fig, a = plt.subplots(figsize=(3.0, 1.9)); st = np.arange(120)
-    for key, col, ls, lw, lab in [("gd", INK2, "-", 1.5, "exact gradient"), ("es", BLUE, "-", 1.5, "ES"), ("shrink", ORANGE, "-", 1.5, "shrinkage"),
-                                  ("two", ORANGE, (0, (3, 1.5)), 1.2, "two-level shrinkage")]:
-        a.semilogy(st, q[key]["curve"], color=col, ls=ls, lw=lw, label=lab)
-    a.set_ylim(0.2, 1.1); a.set_yticks([0.2, 0.3, 0.5, 1.0]); a.set_yticklabels(["0.2", "0.3", "0.5", "1"]); a.set_xlabel("step", labelpad=1); a.set_ylabel("loss / initial loss")
-    a.legend(loc="upper right", handlelength=1.8, labelspacing=0.2)
-    fig.tight_layout(pad=0.3); fig.savefig("../report/fig_decaying.pdf")
-    print("appendix figure written")
-
-# ============================================================== report v2 (empirical Bayes)
 def is_stable(c):
     """No loss spike: finite, ends below the initial loss, and never rises by more than a factor 2 between two
-    recorded steps (every 2 steps). The same rule marks spikes in the v2 training table."""
+    recorded steps (every 2 steps). The same rule marks spikes in the training table."""
     c = np.array(c)
     return bool(np.isfinite(c).all() and c[-1] < c[0] and (c[1:] / c[:-1]).max() <= 2.0)
 
@@ -139,7 +101,7 @@ def best_stable(curves):
     e = min(ok, key=lambda e: ok[e][25]); return e, ok[e]
 
 
-if "3e" in which:   # ------------------------------------------------------------- v2 Figure 3
+if "3" in which:   # ------------------------------------------------------------- Figure 3: does a better estimate train faster?
     q = json.load(open("results_descent.json"))["isotropic"]; qe = json.load(open("results_eb_descent.json"))["isotropic"]
     w = json.load(open("results_nn_eb.json")); t = json.load(open("results_nn_wide_train.json")); te = json.load(open("results_nn_eb_train.json"))
     DASH = (0, (3, 1.5))
@@ -149,13 +111,13 @@ if "3e" in which:   # ----------------------------------------------------------
         a.semilogy(st, np.maximum(np.array(c), 1e-9), color=col, ls=ls, lw=lw)
     a.set_ylim(1e-6, 3); a.set_xlim(-3, 120); a.set_xlabel("step", labelpad=1); a.set_ylabel("loss / initial loss")
     a.text(5, 2.2e-6, "exact gradient,\nrecovery [3]:\none step", fontsize=6.8, va="bottom", linespacing=1.0)
-    a.text(60, 2.2e-2, "ES", fontsize=6.8); a.text(118, 1.1e-2, "spectral EB", fontsize=6.8, ha="right")
-    a.annotate("spectral\n+ bulk EB", xy=(92, 2.5e-5), xytext=(62, 1.6e-6), fontsize=6.8, linespacing=1.0, va="bottom",
+    a.text(30, 0.12, "ES", fontsize=6.8); a.text(118, 1.1e-2, "singular-value\nshrinkage", fontsize=6.8, ha="right", va="bottom", linespacing=1.0)
+    a.annotate("Algorithm 1", xy=(92, 2.5e-5), xytext=(60, 2.2e-6), fontsize=6.8, linespacing=1.0, va="bottom",
                arrowprops=dict(arrowstyle="-", color=INK2, lw=0.6, shrinkA=0, shrinkB=1))
     title(a, "(a) quadratic, $H=I$")
     a = ax[1]; Ns = np.array(w["Ns"]); sN = w["states"]["gd100"]
     a.semilogx(Ns, sN["cos_lw_pred"], ":", color=AQUA, lw=1.0, label="Prop. 3")
-    for key, col, mk, ls, lab in [("es", BLUE, "o", "-", "ES"), ("lw", AQUA, "^", "-", "layer-wise EB"), ("shrink", ORANGE, "s", "-", "spectral EB"), ("eb", ORANGE, "D", DASH, "spectral + bulk EB")]:
+    for key, col, mk, ls, lab in [("es", BLUE, "o", "-", "ES (= scalar James–Stein)"), ("lw", AQUA, "^", "-", "block James–Stein"), ("shrink", ORANGE, "s", "-", "singular-value shrinkage"), ("eb", ORANGE, "D", DASH, "Algorithm 1")]:
         a.semilogx(Ns, sN["cos"][key], marker=mk, color=col, ls=ls, lw=1.1, ms=3.8 if mk != "D" else 3.2, label=lab, **MK)
     a.set_ylim(0, 1); a.set_xlim(800, 85000); a.set_xlabel("number of probes $N$", labelpad=1); a.set_ylabel("cosine with true gradient")
     h, l = a.get_legend_handles_labels(); a.legend(h[1:] + h[:1], l[1:] + l[:1], loc="upper left", handlelength=1.8, labelspacing=0.15, borderaxespad=0.1, fontsize=6.4)
@@ -165,21 +127,21 @@ if "3e" in which:   # ----------------------------------------------------------
     eb_curves = {float(k.split("=")[1]): v["curve"] for k, v in te.items() if k.startswith("eb|")}
     e_lw, c_lw = best_stable(lw_curves); e_eb, c_eb = best_stable(eb_curves)
     for c, col, ls, lw, lab in [(t["gd|eta=1.2|w=0|N=16384"], INK2, "-", 1.5, "exact gradient ($\\eta$=1.2)"), (t["es|eta=1.2|w=0|N=16384"], BLUE, "-", 1.5, "ES ($\\eta$=1.2)"),
-                                (c_lw, AQUA, "-", 1.5, "layer-wise EB ($\\eta$=%g)" % e_lw), (c_eb, ORANGE, DASH, 1.2, "spectral + bulk EB ($\\eta$=%g)" % e_eb)]:
+                                (c_lw, AQUA, "-", 1.5, "block James–Stein ($\\eta$=%g)" % e_lw), (c_eb, ORANGE, DASH, 1.2, "Algorithm 1 ($\\eta$=%g)" % e_eb)]:
         a.semilogy(st, c, color=col, ls=ls, lw=lw, label=lab)
     a.legend(loc="upper right", handlelength=1.7, labelspacing=0.15, borderaxespad=0.1, fontsize=6.0)
     a.set_ylim(2e-3, 3); a.set_xlabel("step", labelpad=1); a.set_ylabel("training loss")
     title(a, "(c) network: training")
-    fig.tight_layout(pad=0.3, w_pad=0.9); fig.savefig("../report/fig_descent_eb.pdf")
-    print("v2 fig 3 written; best stable stepsizes: layer-wise EB %g, spectral + bulk EB %g" % (e_lw, e_eb))
+    fig.tight_layout(pad=0.3, w_pad=0.9); fig.savefig("../report/fig_descent.pdf")
+    print("fig 3 written; best stable step sizes: block James-Stein %g, Algorithm 1 %g" % (e_lw, e_eb))
 
-if "Ae" in which:   # ------------------------------------------------------------- v2 appendix figure: decaying spectrum
+if "A" in which:   # ------------------------------------------------------------- appendix figure: decaying spectrum
     q = json.load(open("results_descent.json"))["decaying"]; qe = json.load(open("results_eb_descent.json"))["decaying"]
     fig, a = plt.subplots(figsize=(3.0, 1.9)); st = np.arange(120)
-    for c, col, ls, lw, lab in [(q["gd"]["curve"], INK2, "-", 1.5, "exact gradient"), (q["es"]["curve"], BLUE, "-", 1.5, "ES"), (q["shrink"]["curve"], ORANGE, "-", 1.5, "spectral EB"),
-                                (qe["curve"], ORANGE, (0, (3, 1.5)), 1.2, "spectral + bulk EB")]:
+    for c, col, ls, lw, lab in [(q["gd"]["curve"], INK2, "-", 1.5, "exact gradient"), (q["es"]["curve"], BLUE, "-", 1.5, "ES"), (q["shrink"]["curve"], ORANGE, "-", 1.5, "singular-value shrinkage"),
+                                (qe["curve"], ORANGE, (0, (3, 1.5)), 1.2, "Algorithm 1")]:
         a.semilogy(st, c, color=col, ls=ls, lw=lw, label=lab)
     a.set_ylim(0.2, 1.1); a.set_yticks([0.2, 0.3, 0.5, 1.0]); a.set_yticklabels(["0.2", "0.3", "0.5", "1"]); a.set_xlabel("step", labelpad=1); a.set_ylabel("loss / initial loss")
     a.legend(loc="upper right", handlelength=1.8, labelspacing=0.2)
-    fig.tight_layout(pad=0.3); fig.savefig("../report/fig_decaying_eb.pdf")
-    print("v2 appendix figure written")
+    fig.tight_layout(pad=0.3); fig.savefig("../report/fig_decaying.pdf")
+    print("appendix figure written")
