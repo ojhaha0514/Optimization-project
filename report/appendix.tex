@@ -114,13 +114,44 @@ We also checked the formula by Monte Carlo ($6\times9$, rank-2 $G$, $4\cdot10^5$
 \]
 The variables $\epsilon_jz_j$ are again i.i.d.\ $N(0,1)$ and independent of the $E_j^\perp$, so the second term has exactly the law of the noise term of $\Gh$. The first term has mean zero and its coefficient has variance $3/N$. Its operator norm is about $\theta_1\sqrt{3/N}$, which is below the detection level $\nu(mn)^{1/4}$ of Theorem~\ref{thm:risk} as soon as $(mn)^{1/4}>\sqrt3$. So it does not move the top singular value. For rank-one probes we rely on simulation: in the setting of Figure~\ref{fig:risk} the sign-flip ratio is within $4\%$ of the true ratio at every $N$.
 
-\subsection{Proof of Proposition~\ref{prop:ceiling}}
+\subsection{Proofs of Theorem~\ref{thm:conv} and Proposition~\ref{prop:split}}
+\textbf{One step.} For an $L$-smooth $f$, $f(W-\eta U)\le f(W)-\eta\ip{G}{U}+\frac{L\eta^2}2\|U\|^2$~[L, Lecture 2]. With the expectation over the probes of this step and \eqref{eq:C},
+\[
+\E f(W-\eta U)\le f(W)-\Big(\eta a-\frac{L\eta^2}2\,b\Big)\|G\|^2 ,
+\]
+and $\eta=a/(Lb)$ gives the decrease $\frac{a^2}{2Lb}\|G\|^2=\frac q{2L}\|G\|^2$. By the Cauchy--Schwarz inequality, $a\|G\|^2\le\E\ip{G}{U}\le\|G\|\,(\E\|U\|^2)^{1/2}\le\sqrt b\,\|G\|^2$, so $q\le1$, with equality for $U=G$.
+
+\textbf{Proof of Theorem~\ref{thm:conv}.} Let $\delta_t=\E f(W_t)-f^\star$. Since the probes of step $t$ are independent of $W_t$, the assumed decrease gives
+\[
+\delta_{t+1}\le\delta_t-\tfrac q{2L}\,\E\|\nabla f(W_t)\|^2 .
+\] (i) Summing over $t<T$ gives $\frac q{2L}\sum_{t<T}\E\|\nabla f(W_t)\|^2\le\delta_0-\delta_T\le f(W_0)-f^\star$. (ii) Under PL, $\E\|\nabla f(W_t)\|^2\ge2\mu\delta_t$, so $\delta_{t+1}\le(1-q\mu/L)\delta_t$; note $q\mu/L\le1$. (iii) Strong convexity gives $\frac\mu2\|W-W^\star\|^2\le f(W)-f^\star$. Finally, for the ZO estimate under (A1), $\E\Gh=G$ gives $a=1$, and $\E\|\Gh\|^2=\|G\|^2+\E\|\Gh-G\|^2=\kappa\|G\|^2$ with $\kappa=1+(d+1)/N$ for dense probes (Theorem~\ref{thm:spike}) and $\kappa=1+(d+1+2(m+n+1)/r)/N$ for rank-$r$ probes (the trace of Proposition~\ref{prop:cov}). This is the standard analysis of SGD under a relative noise condition~[L, Lecture 10; 28]: because the noise vanishes where the gradient does, a fixed step size suffices.
+
+\textbf{Proof of Proposition~\ref{prop:split}.} Condition on the first half of the probes. Then $P$, $k$ and $\rho=\|P(G)\|^2/\|G\|^2$ are fixed, and $\Gh_B$ is independent of them, with $\E\Gh_B=G$ and, for dense probes, covariance $\frac2N\big(\|G\|^2I+\mathrm{vec}(G)\mathrm{vec}(G)^\top\big)$ (Lemma~\ref{lem:fourth} with $1/r=0$). $P$ is the orthogonal projection onto the $k^2$-dimensional space $\{U_kXV_k^\top\}$, so
+\begin{align*}
+\E\ip{G}{U}&=\ip{G}{P(G)}+w\ip{G}{G-P(G)}=\big(\rho+w(1-\rho)\big)\|G\|^2,\\
+\E\|P(\Gh_B)\|^2&=\|P(G)\|^2+\tfrac2N\big(k^2\|G\|^2+\|P(G)\|^2\big)\le(\rho+\varepsilon)\|G\|^2,\\
+\E\|\Gh_B-P(\Gh_B)\|^2&=\|G-P(G)\|^2+\tfrac2N\big((d-k^2)\|G\|^2+\|G-P(G)\|^2\big)\le\kappa'\|G\|^2 .
+\end{align*}
+The two parts of $U$ are orthogonal, so $\E\|U\|^2\le(\rho+\varepsilon+w^2\kappa')\|G\|^2=(\rho+\varepsilon+1)\|G\|^2$. With $c=L\eta=w/(1+\varepsilon)$, the one-step bound gives the decrease $\frac1Lh(\rho)\|G\|^2$, where
+\[
+h(\rho)=c\big(\rho+w(1-\rho)\big)-\tfrac{c^2}2(\rho+\varepsilon+1).
+\]
+$h$ is linear in $\rho$ with slope $c(1-w)-c^2/2\ge0$, because $c\le w\le1/\sqrt3$ when $N\le d$ (then $\kappa'\ge3$). So $h(\rho)\ge h(0)=cw-\frac{c^2}2(1+\varepsilon)=\frac{w^2}{2(1+\varepsilon)}=\frac1{2(1+\varepsilon)\kappa'}$ for every $\rho\in[0,1]$, and averaging over the first half gives the claim. For rank-$r$ probes, Lemma~\ref{lem:fourth} adds $\frac2r\mathcal K_G$ to the covariance; since $0\preceq\mathcal K_G\preceq3\|G\|_{\op}^2I$ and $\tr(\mathcal K_G)=(m+n+1)\|G\|^2$, the same proof holds with $\varepsilon=2((1+6/r)k^2+1)/N$ and $\kappa'=1+2(d+1+2(m+n+1)/r)/N$. A larger $\rho$ gives a larger decrease, up to $\frac c L(1-\frac c2(2+\varepsilon))\|G\|^2\approx\frac wL\|G\|^2$ at $\rho=1$, about $2\sqrt{\kappa'}$ times the guarantee.
+
+\subsection{The window: Proposition~\ref{prop:ceiling} and its proof}
+\begin{proposition}[What a perfect estimate can gain]\label{prop:ceiling}
+Assume (A1), probes of rank $r$ (dense: $1/r=0$), and a quadratic $f$ with Hessian $H\succeq0$ and $\ip{G}{HG}>0$. With the best step size, one step $W-\eta U$ decreases $f$ in expectation by $\Delta(U)=(\E\ip{G}{U})^2/(2\,\E\ip{U}{HU})$. For the ZO estimate,
+\[
+\frac{\Delta(G)}{\Delta(\Gh)}=1+\frac{1+T+2S/r}{N},\qquad T=\frac{\tr(H)\,\|G\|^2}{\ip{G}{HG}},\qquad S=\frac{\tr(H\mathcal K_G)}{\ip{G}{HG}}\in[0,3T],
+\]
+and no unbiased estimator $U$ has $\Delta(U)>\Delta(G)$.
+\end{proposition}
 For a quadratic, $f(W-\eta U)-f(W)=-\eta\ip{G}{U}+\frac{\eta^2}2\ip{U}{HU}$. Taking expectations and maximizing over $\eta$ gives $\Delta(U)=(\E\ip{G}{U})^2/(2\,\E\ip{U}{HU})$. For $U=G$ this is $\|G\|^4/(2\ip{G}{HG})$. For $U=\Gh$ we have $\E\Gh=G$ and, by independence of the probes,
 \begin{align*}
 \E\ip{\Gh}{H\Gh}&=\Big(1-\frac1N\Big)\ip{G}{HG}+\frac1N\E\big[\ip{G}{E}^2\ip{E}{HE}\big]\\
 &=\Big(1+\frac1N\Big)\ip{G}{HG}+\frac1N\Big(\tr(H)\|G\|^2+\frac2r\tr(H\mathcal K_G)\Big).
 \end{align*}
-The second equality is Lemma~\ref{lem:fourth}, applied to $\ip{E}{HE}=\sum_a\ip{E}{Q_a}\ip{E}{HQ_a}$ for an orthonormal basis $(Q_a)$. Dividing by $\ip{G}{HG}$ gives $\Delta(G)/\Delta(\Gh)=1+(1+T+2S/r)/N$, which is Proposition~\ref{prop:ceiling} for dense probes ($1/r=0$) and its rank-one version for $r=1$, with
+The second equality is Lemma~\ref{lem:fourth}, applied to $\ip{E}{HE}=\sum_a\ip{E}{Q_a}\ip{E}{HQ_a}$ for an orthonormal basis $(Q_a)$. Dividing by $\ip{G}{HG}$ gives $\Delta(G)/\Delta(\Gh)=1+(1+T+2S/r)/N$ with
 \[
 S=\frac{\tr(H\mathcal K_G)}{\ip{G}{HG}},\qquad0\le S\le\frac{3\|G\|_{\op}^2}{\|G\|^2}\,T\le3T,
 \]
@@ -269,6 +300,23 @@ step & 0 & 1 & 2 & 3 & 4 & 6 & 8 & 10\\
 \includegraphics[width=0.46\textwidth]{fig_decaying.pdf}
 \caption{Decaying case: $T=210$, $N=4000$ rank-one probes per step. Proposition~\ref{prop:ceiling} gives the factor $1.05$, and all methods are close to the exact gradient.}\label{fig:decaying}
 \end{figure}
+
+\textbf{Convergence: Figure~\ref{fig:real}c,\,d and Table~\ref{tab:conv} (\texttt{exp\_convergence.py}).} The isotropic quadratic above ($f=\frac12\|W-W^\star\|^2$, the same $W^\star$), $N=4000$ rank-one probes per step, exact slopes, 120 steps, curves averaged over 2 runs. For rank-one probes $\kappa=1+(d+2(m+n)+3)/N=11.2$, so the ZO estimate uses $\eta=1/\kappa$ (Theorem~\ref{thm:conv}); the other methods use the best fixed step size from a grid of powers of two. The split version uses $2000$ probes to find directions and $2000$ to estimate, with $w=1/\sqrt{\kappa'}$ and the rank-one constants of Proposition~\ref{prop:split} ($\kappa'=21.4$; with $k=3$, $\varepsilon=0.032$, so its guaranteed $q$ is $0.045$). At the listed steps of one run we draw 16 fresh sets of probes at the current $W_t$ and estimate $a=\E\ip{G}{U}/\|G\|^2$ and $b=\E\|U\|^2/\|G\|^2$; for this $f$, $q=a^2/b$ is exactly the best expected one-step decrease of $f-f^\star$ as a fraction. Once the residual has no direction above the detection level, Algorithm~1 is a rescaled ZO estimate ($q=1/\kappa$) and the split version a rescaled ZO estimate from half of the probes ($q\approx1/\kappa'$), as the theory predicts; one-step shrinkage returns too little, and $q$ collapses.
+
+\begin{table}[H]
+\centering\small
+\caption{ZO-SGD on $f=\frac12\|W-W^\star\|^2$: step size, efficiency $q=a^2/b$ at the given steps (one run, 16 fresh draws each), and steps to reach $10^{-2}$ and $10^{-4}$ of the initial $f-f^\star$ (mean curve of 2 runs; ``--'': not reached in 120 steps).}\label{tab:conv}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccccccccc}
+\toprule
+ & & \multicolumn{7}{c}{$q$ at step} & \multicolumn{2}{c}{steps to}\\
+\cmidrule(lr){3-9}\cmidrule(lr){10-11}
+method & $\eta$ & 0 & 5 & 10 & 20 & 40 & 80 & 119 & $10^{-2}$ & $10^{-4}$\\
+\midrule
+\tabin{tab_conv}
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{sloppypar}\textbf{Network training} (\texttt{exp\_nn\_wide.py}, \texttt{exp\_nn\_curvature.py}, \texttt{exp\_nn\_eb\_train.py}, \texttt{exp\_nn\_eb\_smallN.py}). Tanh network $64$--$512$--$512$--$10$ without biases, Gaussian initialization, cross-entropy on a fixed batch of 256 standardized \texttt{digits} images, $D=300{,}032$ parameters in three weight matrices. As in EGGROLL, one probe perturbs all three matrices (each with its own rank-one matrix) and gives one slope; we use the exact slopes, the limit $\sigma\to0$ of \eqref{eq:es}. In a smaller network, finite differences with $\sigma=10^{-3}$ differ from the exact slopes by $0.015\%$ in relative norm, by $1.3\%$ for $\sigma=10^{-2}$ and by $60\%$ for $\sigma=0.1$ (\texttt{check\_fd.py}). Each method is applied to each matrix separately; ``James--Stein per matrix'' is step 4 of Algorithm~1 with nothing detected. Since the matrices share the slopes, the noise in each of them has variance $\|g\|^2/N$, where $\|g\|^2$ is the squared norm of the gradient of the whole network; so $N_1^\star$ of a matrix uses $\|g\|^2$ in place of $\|G\|^2$ (Table~\ref{tab:curv}), and $T$ is computed for the whole network.\end{sloppypar}
 

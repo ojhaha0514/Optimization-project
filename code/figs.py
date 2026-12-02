@@ -63,7 +63,7 @@ if "1" in which:   # -----------------------------------------------------------
 if "2" in which:   # ------------------------------------------------------------- Figure 2: error against N, and the penalties
     r = json.load(open("results_risk.json")); Ns = np.array(r["Ns"]); d = r["m"] * r["n"]
     pen = json.load(open("results_penalties.json"))
-    fig, ax = plt.subplots(1, 3, figsize=(6.5, 1.50))
+    fig, ax = plt.subplots(1, 3, figsize=(6.5, 1.42))
     a = ax[0]
     s_, mn_ = len(r["sv"]), r["m"] + r["n"]
     a.loglog(Ns, (d + 1) / Ns, "-", color=BLUE, lw=1.1); a.loglog(Ns, r["dense"]["es"], "o", color=BLUE, **MK)
@@ -121,7 +121,7 @@ if "3" in which:   # -----------------------------------------------------------
     rg = json.load(open("results_real_gradient.json")); q = json.load(open("results_descent.json"))["isotropic"]
     qe = json.load(open("results_eb_descent.json"))["isotropic"]
     DASH = (0, (3, 1.5))
-    fig, ax = plt.subplots(1, 3, figsize=(6.5, 1.50))
+    fig, ax = plt.subplots(1, 4, figsize=(6.5, 1.47))
     a = ax[0]
     for key, col, lab in [("init", "#a6a6a6", "initialization"), ("gd10", "#7fb2ec", "after 10 steps"), ("gd100", "#1d5ea8", "after 100 steps")]:
         sv = np.array(rg[key]["matrices"][1]["sv"]); cum = np.cumsum(sv ** 2) / (sv ** 2).sum(); k = np.arange(1, len(sv) + 1)
@@ -130,7 +130,7 @@ if "3" in which:   # -----------------------------------------------------------
     a.set_xlim(1, 512); a.set_ylim(0, 1.03); a.set_xticks([1, 10, 100]); a.set_xticklabels(["1", "10", "100"])
     a.set_xlabel("number of directions $k$", labelpad=1); a.set_ylabel("share of $\\|G\\|^2$")
     a.legend(loc="lower right", handlelength=1.4, labelspacing=0.15, borderaxespad=0.1, fontsize=6.4)
-    title(a, "(a) spectrum of a real gradient")
+    title(a, "(a) real gradient")
     a = ax[1]; Ns = np.array(rg["Ns"]); x = rg["gd100"]
     a.loglog(Ns, x["es_theory"], "-", color=BLUE, lw=1.1); a.loglog(Ns, x["es"], "o", color=BLUE, **MK)
     a.loglog(Ns, x["pred"], "-", color=ORANGE, lw=1.1); a.loglog(Ns, x["svs"], "s", color=ORANGE, ms=4.0, **MK)
@@ -143,16 +143,32 @@ if "3" in which:   # -----------------------------------------------------------
     a.axvline(x["Nstar"][0], color=INK2, lw=0.7, ls=(0, (1, 2))); a.text(x["Nstar"][0] * 0.85, 2.5e-4, "$N^\\star_1$", fontsize=6.8, color=INK2, ha="right")
     a.text(2.6e4, 28, "ZO", fontsize=6.8); a.text(290, 2.4, "one step", fontsize=6.8); a.text(300, 2.0e-3, "oracle", fontsize=6.8, color=INK2)
     a.set_ylim(1e-4, 3e3); a.set_xlabel("number of probes $N$", labelpad=1); a.set_ylabel("relative error")
-    title(a, "(b) regression on this $G$")
-    a = ax[2]; st = np.arange(120)
-    for c, col, ls, lw in [(q["gd"]["curve"], INK2, "-", 1.5), (q["es"]["curve"], BLUE, "-", 1.5), (q["shrink"]["curve"], ORANGE, "-", 1.5), (qe["curve"], ORANGE, DASH, 1.2)]:
-        a.semilogy(st, np.maximum(np.array(c), 1e-9), color=col, ls=ls, lw=lw)
-    a.set_ylim(1e-6, 3); a.set_xlim(-3, 120); a.set_xlabel("step", labelpad=1); a.set_ylabel("loss / initial loss")
-    a.text(5, 2.2e-6, "exact gradient,\nrecovery [3]:\none step", fontsize=6.8, va="bottom", linespacing=1.0)
-    a.text(30, 0.12, "ZO", fontsize=6.8); a.text(118, 1.1e-2, "one-step\nshrinkage", fontsize=6.8, ha="right", va="bottom", linespacing=1.0)
-    a.annotate("Algorithm 1", xy=(92, 2.5e-5), xytext=(60, 2.2e-6), fontsize=6.8, linespacing=1.0, va="bottom",
-               arrowprops=dict(arrowstyle="-", color=INK2, lw=0.6, shrinkA=0, shrinkB=1))
-    title(a, "(c) quadratic, $H=I$")
+    title(a, "(b) regression")
+    cv = json.load(open("results_convergence.json")); st = np.arange(cv["T"])
+    SPLIT = "#6a4ce2"
+    a = ax[2]
+    a.semilogy(st, (1 - 1 / cv["kappa"]) ** st, ":", color=BLUE, lw=1.0)
+    a.semilogy([0, 1, 1, 119], [1, 1, 1e-9, 1e-9], "-", color=INK2, lw=1.5)
+    for key, col, ls, lw in [("zo", BLUE, "-", 1.5), ("one", ORANGE, "-", 1.5), ("alg1", ORANGE, DASH, 1.2), ("split", SPLIT, "-", 1.2)]:
+        if key in cv:
+            a.semilogy(st, np.maximum(np.array(cv[key]["curve"]), 1e-9), color=col, ls=ls, lw=lw)
+    a.set_ylim(1e-6, 3); a.set_xlim(-3, 120); a.set_xlabel("step", labelpad=1); a.set_ylabel("$f-f^\\star$ (relative)")
+    a.text(5, 2.2e-6, "exact\ngradient", fontsize=6.6, va="bottom", linespacing=1.0)
+    a.text(118, 1.4e-2, "one-step", fontsize=6.6, ha="right", va="bottom", color=ORANGE)
+    a.text(66, 3.5e-3, "ZO", fontsize=6.6, color=BLUE)
+    a.text(118, 4e-6, "Alg. 1", fontsize=6.6, ha="right", color=ORANGE)
+    a.text(96, 9e-4, "split", fontsize=6.6, color=SPLIT)
+    title(a, "(c) convergence")
+    a = ax[3]
+    for key, col, mk, lab in [("zo", BLUE, "o", "ZO"), ("one", ORANGE, "s", "one-step"), ("alg1", ORANGE, "D", "Algorithm 1"), ("split", SPLIT, "^", "split")]:
+        if key in cv:
+            a.semilogy(cv[key]["t"], cv[key]["q"], mk + ("--" if key == "alg1" else "-"), color=col, lw=1.0, ms=3.2, label=lab, **MK)
+    eps = 2 * (7 * 3 ** 2 + 1) / cv["N"]
+    a.axhline(1 / ((1 + eps) * cv["kappa_half"]), color=SPLIT, lw=0.8, ls=(0, (1, 2)))
+    a.text(118, 1 / ((1 + eps) * cv["kappa_half"]) * 0.62, "guarantee", fontsize=6.0, color=SPLIT, ha="right", va="top")
+    a.set_ylim(2e-3, 1.2); a.set_xlim(-3, 122); a.set_xlabel("step", labelpad=1); a.set_ylabel("efficiency $q=a^2/b$")
+    a.legend(loc="lower left", handlelength=1.6, labelspacing=0.12, borderaxespad=0.1, fontsize=6.0, ncol=1)
+    title(a, "(d) efficiency")
     fig.tight_layout(pad=0.3, w_pad=0.9); fig.savefig("../report/fig_real.pdf")
     print("fig 3 written")
 
