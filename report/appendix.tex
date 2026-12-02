@@ -93,6 +93,21 @@ Together, $\E[\Gh_1\Gh_1^\top]=(n+\frac2r)\tr(S)I+(\frac{2n}r+2+\frac2r)S$. Subt
 
 We checked the formula by Monte Carlo ($6\times9$, rank-2 $G$, $4\cdot10^5$ samples): the largest entrywise deviation, relative to the largest entry, is below $1\%$ for $r=1,2,8$.
 
+\begin{lemma}[Fourth moment of rank-$r$ probes]\label{lem:fourth}
+Let $E=(E_1,\dots,E_L)$ be one probe with independent rank-$r$ layers, and let $g=(G_l)_l$, $U$ and $V$ be fixed. Then
+\[
+\E\big[\ip{E}{g}^2\ip{E}{U}\ip{E}{V}\big]=\|g\|^2\ip{U}{V}+2\ip{g}{U}\ip{g}{V}+\frac2r\sum_l\ip{V_l}{\mathcal K_{G_l}U_l},\qquad\mathcal K_GU:=GG^\top U+UG^\top G+GU^\top G,
+\]
+and the last term is absent for dense probes. Each $\mathcal K_G$ is a symmetric linear map with $0\preceq\mathcal K_G\preceq3\|G\|_{\op}^2I$.
+\end{lemma}
+\emph{Proof.} Fix $X=(X_l)_l$. For one layer, given $A$, the variable $\ip{E_l}{X_l}=\ip{X_l^\top A}{B}/\sqrt r$ is Gaussian with variance $\tr(A^\top S_lA)/r$, where $S_l=X_lX_l^\top$. The $r$ columns of $A$ are independent and $\E(a^\top S_la)^2=\tr(S_l)^2+2\tr(S_l^2)$, so $\E\ip{E_l}{X_l}^4=\frac3{r^2}\E\tr(A^\top S_lA)^2=3\|X_l\|_F^4+\frac6r\tr(S_l^2)$. The layers are independent and centered, with $\E\ip{E_l}{X_l}^2=\|X_l\|_F^2$, hence
+\[
+\E\ip{E}{X}^4=3\|X\|^4+\frac6r\sum_l\tr\big(X_lX_l^\top X_lX_l^\top\big).
+\]
+The left-hand side of the lemma is the symmetric 4-linear form with this diagonal, evaluated at $(g,g,U,V)$. Polarization turns $3\|X\|^4$ into the first two terms, and $\tr(XX^\top XX^\top)$ into $\frac13\big[\tr(GG^\top UV^\top)+\tr(G^\top GU^\top V)+\tr(GU^\top GV^\top)\big]=\frac13\ip{V}{\mathcal K_GU}$. Finally, $\ip{U}{\mathcal K_GU}=\|G^\top U\|_F^2+\|UG^\top\|_F^2+\tr((U^\top G)^2)$ and $|\tr((U^\top G)^2)|\le\|U^\top G\|_F^2=\|G^\top U\|_F^2$, which gives both bounds. \qed
+
+With $U=e_ie_j^\top$, $V=e_ke_j^\top$ and a sum over $j$, the lemma gives Proposition~\ref{prop:cov} again.
+
 \textbf{Heavy tails.} The covariance does not show a second effect of low-rank probes. Each rank-one probe contributes to $\Gh$ the rank-one matrix $y_ja_jb_j^\top/N$, of operator norm about $|y_j|\sqrt{mn}/N$. Relative to the noise edge $\nu(\sqrt m+\sqrt n)$ this is $\frac{|y_j|}{\|g\|}\cdot\frac{\sqrt{mn}}{(\sqrt m+\sqrt n)\sqrt N}$, which is small for all $j$ only if $N$ is much larger than $\min(m,n)$.
 
 \textbf{Why sign flips give an empirical null (dense probes).} Let $\epsilon_j$ be independent random signs. By the same decomposition,
@@ -102,13 +117,51 @@ We checked the formula by Monte Carlo ($6\times9$, rank-2 $G$, $4\cdot10^5$ samp
 The variables $\epsilon_jz_j$ are again i.i.d.\ $N(0,1)$ and independent of the $E_j^\perp$, so the second term has exactly the law of the noise term of $\hat g$. The first term has mean zero and its coefficient has variance $3/N$. In a layer its operator norm is about $s_1\sqrt{3/N}$, which is below the detection level $\nu(mn)^{1/4}$ of Theorem~\ref{thm:risk} as soon as $(mn)^{1/4}>\sqrt3$. So it does not move the top singular value. For rank-one probes we rely on simulation: in the setting of Figure~\ref{fig:risk} the sign-flip ratio is within $4\%$ of the true ratio at every $N$.
 
 \subsection{Proof of Proposition~\ref{prop:ceiling}}
-For a quadratic, $f(W-\eta U)-f(W)=-\eta\ip{g}{U}+\frac{\eta^2}2\ip{U}{HU}$. Taking expectations and maximizing over $\eta$ gives $\Delta(U)=(\E\ip{g}{U})^2/(2\,\E\ip{U}{HU})$. For $U=g$ this is $\|g\|^4/(2\ip{g}{Hg})$. For $U=\hat g$ with dense probes, $\E\hat g=g$ and
+For a quadratic, $f(W-\eta U)-f(W)=-\eta\ip{g}{U}+\frac{\eta^2}2\ip{U}{HU}$. Taking expectations and maximizing over $\eta$ gives $\Delta(U)=(\E\ip{g}{U})^2/(2\,\E\ip{U}{HU})$. For $U=g$ this is $\|g\|^4/(2\ip{g}{Hg})$. For $U=\hat g$ we have $\E\hat g=g$ and, by independence of the probes,
 \[
-\E\ip{\hat g}{H\hat g}=\Big(1-\frac1N\Big)\ip{g}{Hg}+\frac1N\E\big[\ip{g}{E}^2\ip{E}{HE}\big]=\Big(1+\frac1N\Big)\ip{g}{Hg}+\frac1N\tr(H)\|g\|^2,
+\E\ip{\hat g}{H\hat g}=\Big(1-\frac1N\Big)\ip{g}{Hg}+\frac1N\E\big[\ip{g}{E}^2\ip{E}{HE}\big]=\Big(1+\frac1N\Big)\ip{g}{Hg}+\frac1N\Big(\tr(H)\|g\|^2+\frac2r\sum_l\tr(H_{ll}\mathcal K_{G_l})\Big).
 \]
-by independence of the probes and Isserlis' formula $\E[\ip{g}{E}^2\ip{E}{HE}]=\tr(H)\|g\|^2+2\ip{g}{Hg}$. Dividing, $\Delta(g)/\Delta(\hat g)=1+\frac1N+\frac{T}{N}$. If $U$ is unbiased, $\E\ip{g}{U}=\|g\|^2$ and $\E\ip{U}{HU}=\ip{g}{Hg}+\E\ip{U-g}{H(U-g)}\ge\ip{g}{Hg}$ because $H\succeq0$; hence $\Delta(U)\le\Delta(g)$. \qed
+The second equality is Lemma~\ref{lem:fourth}, applied to $\ip{E}{HE}=\sum_a\ip{E}{Q_a}\ip{E}{HQ_a}$ for an orthonormal basis $(Q_a)$; $H_{ll}$ is the block of $H$ that belongs to layer $l$. Dividing by $\ip{g}{Hg}$ gives the claim with
+\[
+S=\frac{\sum_l\tr(H_{ll}\mathcal K_{G_l})}{\ip{g}{Hg}},\qquad0\le S\le\frac{3\max_l\|G_l\|_{\op}^2}{\|g\|^2}\,T\le3T,
+\]
+because $0\preceq\mathcal K_{G_l}\preceq3\|G_l\|_{\op}^2I$ and $H_{ll}\succeq0$. If $U$ is unbiased, $\E\ip{g}{U}=\|g\|^2$ and $\E\ip{U}{HU}=\ip{g}{Hg}+\E\ip{U-g}{H(U-g)}\ge\ip{g}{Hg}$ because $H\succeq0$; hence $\Delta(U)\le\Delta(g)$. \qed
 
-The second-moment identity also appears in our notes~[N]; [14] gives a bound of the same kind in terms of the effective rank of the Hessian. Lemma (ED) of~[L] bounds the same quantity with $L\,\E\|U\|^2\ge\E\ip{U}{HU}$; for $U=\hat g$ this charges the noise $L\frac{d+1}N\|g\|^2$ instead of $\frac1N\tr(H)\|g\|^2$. Since $\ip{g}{Hg}\le\lambda_{\max}(H)\|g\|^2$, we always have $T\ge\tr(H)/\lambda_{\max}(H)$.
+The identity for dense probes also appears in our notes~[N]; [14] gives a bound of the same kind in terms of the effective rank of the Hessian. Lemma (ED) of~[L] bounds the same quantity with $L\,\E\|U\|^2\ge\E\ip{U}{HU}$; for $U=\hat g$ this charges the noise $L\frac{d+1}N\|g\|^2$ instead of $\frac1N\tr(H)\|g\|^2$. Since $\ip{g}{Hg}\le\lambda_{\max}(H)\|g\|^2$, we always have $T\ge\tr(H)/\lambda_{\max}(H)$.
+
+\textbf{The rank term.} $S$ is the curvature along the directions that share their row space or their column space with a layer gradient. For $H=hI$ it is $\sum_l(m_l+n_l+1)\|G_l\|_F^2/\|g\|^2$, far below $T=d$. In the network, $2S/T$ is $0.20$ at initialization and $0.08$ and $0.07$ later (Table~\ref{tab:layers}), so there the dense formula is accurate within $7$ to $20\%$. We checked the identity by Monte Carlo on a small quadratic (two layers, a random $H\succeq0$, $r=1,2,8$ and dense: within $0.2\%$; \texttt{check\_descent\_formulas.py}) and on the network (Table~\ref{tab:weights}).
+
+\subsection{Layer weights: the error and the expected decrease ask for different weights}\label{app:weights}
+\begin{proposition}[Layer weights for descent]\label{prop:weights}
+Assume (A1), probes of rank $r$, and a quadratic $f$ whose Hessian $H\succeq0$ has the blocks $H_{lk}$ (layers $l$, $k$). For fixed weights $a=(a_1,\dots,a_L)$ let $U(a)=(a_l\Gh_l)_l$. Let $b_l=B_l=\|G_l\|_F^2$, $v_l=\E\|\Gh_l-G_l\|_F^2$ and
+\[
+Q_{lk}=\E\ip{\Gh_l}{H_{lk}\Gh_k}=\Big(1+\frac1N\Big)\ip{G_l}{H_{lk}G_k}+\frac{\delta_{lk}}{N}\Big(\|g\|^2\tr(H_{ll})+\frac2r\tr(H_{ll}\mathcal K_{G_l})\Big).
+\]
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+\item $\Delta(U(a))=(a^\top b)^2/(2\,a^\top Qa)$. If $Q\succ0$, its maximum over $a$ is $\frac12b^\top Q^{-1}b$, attained exactly for $a\propto Q^{-1}b$.
+\item If $H=\mathrm{diag}(h_1I_{d_1},\dots,h_LI_{d_L})$ with all $h_l>0$, the best weights for descent are $a_l\propto w_l/h_l$, where $w_l=B_l/(B_l+v_l)$ are the weights that minimize the error $\E\|U(a)-g\|^2$ (the Bayes weights of Proposition~\ref{prop:lw}). The two agree if and only if $h_l$ is the same for all layers with $G_l\ne0$.
+\item $\Delta(cU)=\Delta(U)$ for every $c>0$: the step size undoes a common factor, and only the ratios of the weights matter.
+\end{enumerate}
+\end{proposition}
+\emph{Proof.} (i) $\E\ip{g}{U(a)}=\sum_la_l\ip{G_l}{\E\Gh_l}=a^\top b$ and $\E\ip{U(a)}{HU(a)}=\sum_{l,k}a_la_k\,\E\ip{\Gh_l}{H_{lk}\Gh_k}=a^\top Qa$. The formula for $Q$ follows from Lemma~\ref{lem:fourth} as in the proof of Proposition~\ref{prop:ceiling}: $N\,\mathrm{Cov}(\hat g)$ maps $U$ to $\|g\|^2U+\ip{g}{U}g+\frac2r(\mathcal K_{G_l}U_l)_l$. By the Cauchy--Schwarz inequality for the inner product $(a,a')\mapsto a^\top Qa'$, $(a^\top b)^2=(a^\top Q\,Q^{-1}b)^2\le(a^\top Qa)(b^\top Q^{-1}b)$, with equality exactly for $a\propto Q^{-1}b$. (ii) Now $Q$ is diagonal with $Q_{ll}=h_l\E\|\Gh_l\|_F^2=h_l(B_l+v_l)$, so $(Q^{-1}b)_l=B_l/(h_l(B_l+v_l))=w_l/h_l$. The error is $\sum_l[(a_l-1)^2B_l+a_l^2v_l]$, which is minimized by $a_l=w_l$. (iii) Both $(\E\ip{g}{cU})^2$ and $\E\ip{cU}{H\,cU}$ carry the factor $c^2$. \qed
+
+\textbf{What the two kinds of weights look at.} For $N\ll T$ the noise dominates: $v_l\approx d_l\|g\|^2/N\gg B_l$ and $Q\approx\frac{\|g\|^2}N\mathrm{diag}(\tr H_{ll})$, up to the rank term. Then $w_l\propto B_l/d_l$, while the best weights for descent are $a_l\propto B_l/\tr(H_{ll})$. The error weighs a layer by its gradient energy \emph{per parameter}, descent by its gradient energy \emph{per unit of curvature}. They agree if all layers have the same curvature per parameter $\tr(H_{ll})/d_l$; in our network the last layer has $4$ to $60$ times more (Table~\ref{tab:layers}).
+
+\textbf{When a layer weight can be learned.} By (iii), a weight that is small but known only up to a factor is harmless for the error and useless for descent. Block James--Stein uses $\hat w_l=(\hat B_l/\|\Gh_l\|_F^2)_+$ with
+\[
+\hat B_l=\|\Gh_l\|_F^2-\hat n_l=\frac1{N^2}\sum_{j\ne k}y_jy_k\ip{E_{j,l}}{E_{k,l}},\qquad\E\hat B_l=\Big(1-\frac1N\Big)B_l .
+\]
+For $B_l\ll n_l$ the $N(N-1)$ terms are almost uncorrelated, with second moment about $\|g\|^4d_l$, so the standard deviation of $\hat B_l$ is about $\sqrt{2d_l}\,\|g\|^2/N$, for dense and for rank-one probes. The weight of layer $l$ is therefore known up to a small relative error only if
+\begin{equation}\label{eq:Nw}
+N>N^{\mathrm w}_l:=\sqrt{2d_l}\,\|g\|^2/B_l ,
+\end{equation}
+a threshold of the same form as \eqref{eq:Nstar}, with the layer energy $B_l$ in place of $s_1^2$. Proposition~\ref{prop:lw} is the regime $N\propto d_l$, far above it. Below it, $\hat w_l$ acts as a random step size: if one layer dominates the update and $\hat w_l$ is nearly independent of $\Gh_l$, the random weight multiplies $\Delta$ by $(\E\hat w_l)^2/\E\hat w_l^2<1$.
+
+\textbf{Example: a smaller error can give a worse step, also without bias.} Take one $2\times2$ layer with $G=e_1e_1^\top$, $N=32$, and $H=\mathrm{diag}(1,1,1,100)$ in the coordinates $(W_{11},W_{12},W_{21},W_{22})$. Compare $\hat g$ with the control variate $U_{\mathrm{cv}}=v+\frac1N\sum_j\ip{E_j}{G-v}E_j$ of SVRG type~[L, Lecture 11], where $v=G-\frac12e_2e_2^\top$ is the exact gradient at the snapshot $W-\frac1{200}e_2e_2^\top$. Both are unbiased, and $U_{\mathrm{cv}}-G$ is the noise of an ES estimate of $G-v$. By Lemma~\ref{lem:fourth}, for probes of rank $r$,
+\[
+\E\|\hat g-G\|^2=\frac{5+10/r}{32},\qquad\E\|U_{\mathrm{cv}}-G\|^2=\frac{5+10/r}{128},\qquad\Delta(\hat g)=\frac{16}{136+10/r},\qquad\Delta(U_{\mathrm{cv}})=\frac{64}{331+604/r}.
+\]
+The control variate always has a four times smaller error. But with rank-one probes its best expected decrease is $38\%$ smaller ($0.068$ against $0.110$); it is better only for $r\ge3$ and for dense probes. The reason is Proposition~\ref{prop:cov}: the extra noise of low-rank probes lies along the singular directions of the matrix that is probed, here $G-v$, which is the direction of high curvature. A simulation confirms the four numbers for $r=1,2,3$ and dense probes (\texttt{check\_descent\_formulas.py}).
 
 \section{Algorithm 1 in detail}\label{app:alg}
 \par\smallskip\noindent\hfil\fbox{\begin{minipage}{0.965\textwidth}\small

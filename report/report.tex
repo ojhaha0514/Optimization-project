@@ -41,7 +41,7 @@ Evolution strategies (ES) train a model from loss values alone, with no backprop
 \begin{equation}\label{eq:es}
 \Gh=\frac1N\sum_{j=1}^Ny_jE_j,\qquad y_j=\frac{f(W+\sigma E_j)-f(W-\sigma E_j)}{2\sigma}\approx\ip{E_j}{G},\qquad G=\nabla f(W).
 \end{equation}
-In the terms of the course~[L, Lecture 10], $\Gh$ is a \emph{noisy oracle} for the gradient: unbiased on quadratics, like the coordinate-descent oracle, but built from loss values only; EGGROLL runs SGD with it. Each probe costs two forward passes, so $N$ is limited; the relative error $\E\|\Gh-G\|^2/\|G\|^2$ is about $d/N$, where $d$ is the number of parameters~[2]. In practice $N\ll d$: $\Gh$ is mostly noise (Figure~\ref{fig:idea}b).
+In the terms of the course~[L, Lecture 10], $\Gh$ is a \emph{noisy oracle} for the gradient: unbiased on quadratics, like the coordinate-descent oracle, but built from loss values only; EGGROLL runs SGD with it. A probe costs two forward passes, so $N$ is limited; the relative error $\E\|\Gh-G\|^2/\|G\|^2$ is about $d/N$ for $d$ parameters~[2]. In practice $N\ll d$: $\Gh$ is mostly noise (Figure~\ref{fig:idea}b).
 
 This is the setting of \emph{empirical Bayes} (EB)~[17--19]: a noisy estimate, a known noise level and an unknown prior. EB estimates the prior from the same data and then applies the estimator that would be best if the prior were known; for ES this costs no forward pass.
 
@@ -59,7 +59,7 @@ The answer is not obvious. James--Stein shrinkage, the textbook EB estimator, re
 
 \begin{table}[!htb]
 \centering\small\setlength{\tabcolsep}{4pt}
-\caption{Our answers. $N^\star=\sqrt{mn}\,\|g\|^2/s_1^2$, where $g$ is the whole gradient and $s_1$, $k$ are the top singular value and the rank of an $m\times n$ layer gradient.}\label{tab:answers}
+\caption{Our answers ($N^\star=\sqrt{mn}\,\|g\|^2/s_1^2$; $s_1$, $k$: top singular value and rank of an $m\times n$ layer gradient).}\label{tab:answers}
 \begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}Xl@{}}
 \toprule
  & Prior $\to$ EB estimator & What it gives & Result\\
@@ -82,7 +82,7 @@ Q3 & faster training? & only if $N\lesssim T$ (a curvature ratio); our network: 
 
 \textbf{Setting.} The parameters are matrices $W_l\in\R^{m_l\times n_l}$, $l=1,\dots,L$, with $d=\sum_ld_l$ entries, $d_l=m_ln_l$; the gradient is $g=(G_1,\dots,G_L)$, $\|g\|^2=\sum_l\|G_l\|_F^2$. A probe is $E_j=(E_{j,1},\dots,E_{j,L})$; as in EGGROLL, all layers share one scalar per probe. We assume:
 \begin{itemize}[leftmargin=2.6em]
-\item[(A1)] \emph{Exact slopes:} $y_j=\ip{E_j}{g}$ (exact for a quadratic $f$; error $O(\sigma)$ for an $L$-smooth $f$; Appendix~\ref{app:proofs}).
+\item[(A1)] \emph{Exact slopes:} $y_j=\ip{E_j}{g}$ (exact for quadratic $f$; error $O(\sigma)$ for $L$-smooth $f$; Appendix~\ref{app:proofs}).
 \item[(A2)] \emph{Probes} are independent of $g$, and either \emph{dense} (i.i.d.\ $N(0,1)$ entries) or \emph{rank-$r$} ($E_{j,l}=AB^\top/\sqrt r$ with i.i.d.\ $N(0,1)$ entries in $A$, $B$; EGGROLL uses $r=1$).
 \end{itemize}
 An \emph{estimator} is a function $\tilde g$ of the data $(E_j,y_j)_{j\le N}$, e.g.\ the ES estimate $\hat g=\frac1N\sum_jy_jE_j$. Its \emph{relative error} is $\err(\tilde g)=\E\|\tilde g-g\|^2/\|g\|^2$; $\err(0)=1$, and $\err(\hat g)=(d+1)/N$ for dense probes.
@@ -96,7 +96,7 @@ A \emph{prior} is a probability model for $g$ with \emph{hyperparameters}; the \
 \textbf{Three precise questions.} (Q1) Under (P0), how small can the error of any estimator be? (Q2) Under (P1) and (P2), what is the error of the EB estimator, from which $N$ on are the hyperparameters learnable, and what changes for rank-one probes? (Q3) For a quadratic $f$, how much more does one SGD step decrease $f$, in expectation, with a better estimate than with $\hat g$?
 
 \section{Approach and results}
-Ours are Theorem~\ref{thm:spike}, Proposition~\ref{prop:lw} (block James--Stein~[21] across layers), Algorithm~1 and the experiments; the other results use standard arguments and known limits~[4,\,5,\,14]. Proofs, Algorithm~1, experiments: Appendices~\ref{app:proofs}--\ref{app:exp}.
+Ours are Theorem~\ref{thm:spike}, Proposition~\ref{prop:lw} (block James--Stein~[21] across layers), Algorithm~1 and the experiments; the rest uses standard arguments and limits~[4,\,5,\,14]. Details: Appendices~\ref{app:proofs}--\ref{app:exp}.
 
 \subsection{The observation model}
 \begin{theorem}[The ES estimate is the gradient plus white noise]\label{thm:spike}
@@ -139,19 +139,19 @@ N>N_i^\star:=\sqrt{mn}\,\|g\|^2/s_i^2 .
 \end{equation}
 Its squared error is then below the direction's energy $s_i^2$ and tends to $\nu^2(m+n)$ as $s_i$ grows (exact formula in Appendix~\ref{app:proofs}); a lost direction costs $s_i^2$.
 \end{theorem}
-\emph{In words:} the prior becomes learnable at $N\sim\sqrt{mn}$, far below $mn$, and a detected direction costs $\nu^2(m+n)$ instead of a share of the total noise $\nu^2mn$: the error of a rank-$k$ layer drops by up to $mn/(k(m+n))$. Figure~\ref{fig:risk}a confirms the exact error curve (no free parameter). With a known rank the recovery of~[3] is exact from about $3k(m+n-k)$ probes (Appendix~\ref{app:exp}); Algorithm~1 needs no rank and is never worse than the zero estimate.
+\emph{In words:} the prior becomes learnable at $N\sim\sqrt{mn}$, and a detected direction costs $\nu^2(m+n)$ instead of a share of the noise $\nu^2mn$: the error of a rank-$k$ layer drops by up to $mn/(k(m+n))$. Figure~\ref{fig:risk}a confirms the error curve (no fit). With a known rank the recovery of~[3] is exact from $3k(m+n-k)$ probes (Appendix~\ref{app:exp}); Algorithm~1 needs no rank and never loses to the zero estimate.
 
-\textbf{Rank-one probes need an empirical null.}\phantomsection\label{sec:null} EGGROLL's rank-one probes break \eqref{eq:model}: the total noise is almost unchanged~[2], but its extra part lies along the singular directions of $G$, with up to three times the variance, and has heavy tails (Proposition~\ref{prop:cov} in Appendix~\ref{app:proofs}). The theoretical noise edge is then too low (Figure~\ref{fig:risk}c), and singular-value shrinkage becomes worse than the zero estimate. Following Efron's empirical null~[22], Algorithm~1 measures the edge from the data: random signs $\epsilon_j$ remove the signal from $\sum_j\epsilon_jy_jE_j$ but keep the noise. Rank-one probes then need 2 to 2.5 times more probes than dense ones (Figure~\ref{fig:risk}b): \emph{a higher probe rank does not make the ES estimate more accurate, but easier to denoise.}
+\textbf{Rank-one probes need an empirical null.}\phantomsection\label{sec:null} EGGROLL's rank-one probes break \eqref{eq:model}: the total noise hardly changes~[2], but its extra part lies along the singular directions of $G$, with up to three times the variance, and has heavy tails (Proposition~\ref{prop:cov}, Appendix~\ref{app:proofs}). The theoretical edge is then too low (Figure~\ref{fig:risk}c) and shrinkage becomes worse than the zero estimate. As in Efron's empirical null~[22], Algorithm~1 measures the edge from the data: random signs $\epsilon_j$ remove the signal from $\sum_j\epsilon_jy_jE_j$ but keep the noise. They then need 2--2.5 times more probes than dense ones (Figure~\ref{fig:risk}b): \emph{a higher probe rank does not make ES more accurate, but easier to denoise.}
 
 \subsection{Q3: a better estimate helps descent only in a window}\label{sec:q3}
 \begin{proposition}[What a perfect estimate can gain]\label{prop:ceiling}
-Assume (A1), dense probes, and a quadratic $f$ with Hessian $H\succeq0$ and $\ip{g}{Hg}>0$. With the best step size, one SGD step $W-\eta U$ decreases $f$ in expectation by $\Delta(U)=(\E\ip{g}{U})^2/(2\,\E\ip{U}{HU})$, and
+Assume (A1), probes of rank $r$ (dense: $1/r=0$), and a quadratic $f$ with Hessian $H\succeq0$ and $\ip{g}{Hg}>0$. With the best step size, one SGD step $W-\eta U$ decreases $f$ in expectation by $\Delta(U)=(\E\ip{g}{U})^2/(2\,\E\ip{U}{HU})$, and
 \[
-\frac{\Delta(g)}{\Delta(\hat g)}=1+\frac{1+T}{N},\qquad T=\frac{\tr(H)\,\|g\|^2}{\ip{g}{Hg}};
+\frac{\Delta(g)}{\Delta(\hat g)}=1+\frac{1+T+2S/r}{N},\qquad T=\frac{\tr(H)\,\|g\|^2}{\ip{g}{Hg}},\qquad 0\le S\le3T\ \text{ (formula in Appendix~\ref{app:proofs})};
 \]
 every unbiased estimator $U$ satisfies $\Delta(U)\le\Delta(g)$.
 \end{proposition}
-\emph{In words:} Lemma (ED)~[L] charges the noise through $L\,\E\|U\|^2$, but the exact charge is $\E\ip{U}{HU}$. The ES noise is spread over all directions and meets only the average curvature: $T=d$ if $H=hI$, but if $g$ lies along a few large eigenvalues of $H$, $T$ is about the effective rank $\tr(H)/\lambda_{\max}(H)$~[14], possibly far below $d$. Even a perfect estimate gains only the factor $1+(1+T)/N$, so \textbf{denoising can speed up descent only in the window $N\lesssim T$} (the spectral step also needs $N>N^\star$).
+\emph{In words:} Lemma (ED)~[L] charges the noise through $L\,\E\|U\|^2$, but the exact charge is $\E\ip{U}{HU}$. The ES noise is spread over all directions and meets only the average curvature: $T=d$ if $H=hI$, but if $g$ lies along a few large eigenvalues of $H$, $T$ is about the effective rank $\tr(H)/\lambda_{\max}(H)$~[14], far below $d$. Low-rank probes add $2S/r$, the curvature along the singular directions of the layer gradients ($2S\le0.2\,T$ in our network). Even a perfect estimate gains only this factor, so \textbf{denoising can speed up descent only in the window $N\lesssim T$} (the spectral step also needs $N>N^\star$).
 
 \begin{figure}[t]
 \centering
@@ -161,14 +161,14 @@ every unbiased estimator $U$ satisfies $\Delta(U)\le\Delta(g)$.
 
 \emph{(a) A quadratic inside the window.} $f(W)=\frac12\|W-W^\star\|_F^2$ with a rank-3 target $W^\star\in\R^{200\times200}$ and $N=4000$ ($T=d=40000$, $N_1^\star=311$): the exact gradient is $11$ times better per step, and ES needs 50 steps to reduce the loss 100-fold (Figure~\ref{fig:descent}a). Singular-value shrinkage removes $58\%$ of the loss in one step but then stalls: its errors leave residuals below the detection level, so its prior becomes wrong. Algorithm~1 adapts (its bulk weight rises to about $N/(N+d)$) and needs 32 steps.
 
-\emph{(b) A neural network.} A tanh network $64$--$512$--$512$--$10$ on 256 \texttt{digits} images ($d=300{,}032$); $T$ stays between $80$ and $580$, while $N_1^\star=6641$, $5554$, $630$ for the three layers. EB improves the direction (Figure~\ref{fig:descent}b): block James--Stein is best at small $N$, singular-value shrinkage at large $N$, and Algorithm~1 is the best of both (cosine $0.58$ at $N=16384$; ES: $0.23$). But training is not faster. At $N=16384\gg T$, ES trains as fast as the exact gradient, and the shrinkage methods are slower at their best stable step size (Figure~\ref{fig:descent}c). At $N=64$ and $256$ ($N\lesssim T$), ES needs step sizes smaller by about the factor $1+(1+T)/N$, yet block James--Stein is still slower (Appendix~\ref{app:exp}): it nearly switches off the large layers, and in the expected descent $\eta\ip{g}{\E U}-\frac{\eta^2}2\E\ip{U}{HU}$ this bias costs at order $\eta$, the noise only at order $\eta^2$.
+\emph{(b) A neural network.} A tanh network $64$--$512$--$512$--$10$ on 256 \texttt{digits} images ($d=300{,}032$); $T$ stays between $80$ and $580$, while $N_1^\star=6641$, $5554$, $630$ for the three layers. EB improves the direction (Figure~\ref{fig:descent}b): block James--Stein is best at small $N$, singular-value shrinkage at large $N$, and Algorithm~1 is the best of both (cosine $0.58$ at $N=16384$; ES: $0.23$). But training is not faster. At $N=16384\gg T$, ES trains as fast as the exact gradient, and the shrinkage methods are slower at their best stable step size (Figure~\ref{fig:descent}c). At $N=64$ and $256$ ($N\lesssim T$), ES needs step sizes smaller by about the factor of Proposition~\ref{prop:ceiling}, yet block James--Stein is still slower (Appendix~\ref{app:exp}). Proposition~\ref{prop:weights} (Appendix~\ref{app:proofs}) gives two reasons. (1) The step size undoes a common shrinkage, so only the \emph{ratios} of the layer weights matter, and these are learnable only for $N>\sqrt{2d_l}\,\|g\|^2/\|G_l\|_F^2$: about $220$ for the last layer and above $1500$ for the others, so in the window the estimated weights are mostly noise. (2) The error weighs a layer by its gradient energy per parameter, descent by its energy per unit of curvature, and the last layer has $4$ to $60$ times more curvature per parameter.
 
 \section{Discussion and limitations}
-\textbf{What the results establish.} The ES noise scales with the gradient, so an isotropic prior has nothing to learn. Structured priors can be learned from the same evaluations: layer energies at every $N$, singular values from $N^\star\sim\sqrt{mn}$ on, and Algorithm~1 picks the structure that fits each $N$. Faster training needs $N\lesssim T$, a condition on the loss, not on the estimator, which limits every unbiased variance reduction for ES, including the baseline of~[2]. In our network the shrinkage methods, though far more accurate, train more slowly than ES. For training, EB should target the curvature-weighted error $\ip{\tilde g-g}{H(\tilde g-g)}$.
+\textbf{What the results establish.} The ES noise scales with the gradient, so an isotropic prior has nothing to learn. Structured priors can be learned from the same evaluations and reduce the error a lot (layer energies; singular values from $N^\star\sim\sqrt{mn}$ on). Faster training is a different target. It needs $N\lesssim T$, a condition on the loss, not on the estimator, which limits every unbiased variance reduction for ES, including the baseline of~[2]. And it needs the prior up to a small \emph{relative} error, because the step size undoes any common shrinkage: in our network this takes $N>1800$ for the layer weights and $N>630$ to $6641$ for the singular directions, outside the window $N\lesssim T\le580$. So the shrinkage methods, though far more accurate, train more slowly than ES.
 
-\textbf{Which assumptions matter.} (A1) needs a small $\sigma$. Theorems~\ref{thm:spike}, \ref{thm:risk} and Proposition~\ref{prop:lw} assume dense probes and large dimensions (for rank-one probes: covariance, empirical null, simulations). EB is only as good as its prior class (the stall in (a)). Proposition~\ref{prop:ceiling} is for quadratics. One small network, plain SGD, one seed except the small-$N$ test.
+\textbf{Which assumptions matter.} (A1) needs a small $\sigma$. Theorems~\ref{thm:spike}, \ref{thm:risk} and Proposition~\ref{prop:lw} assume dense probes and large dimensions (for rank-one probes: covariance, empirical null, simulations). EB is only as good as its prior class (the stall in (a)). Propositions~\ref{prop:ceiling} and~\ref{prop:weights} are for quadratics. One small network, plain SGD, one seed except the small-$N$ test.
 
-\textbf{What remains unresolved.} EB for the curvature-weighted error; priors that persist over steps (like SVRG's snapshots); nonparametric EB for the spectrum~[23]; Adam-type updates; large models.
+\textbf{What remains unresolved.} Learning the layer curvature from loss values (the best weights for descent need it); priors that persist over steps, like SVRG's snapshots, to lower the thresholds; nonparametric EB for the spectrum~[23]; Adam-type updates; large models.
 
 \newpage
 \section{References and supporting material}
