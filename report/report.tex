@@ -31,33 +31,32 @@
 {\small Optimization for Data Science, Autumn 2026 --- Final report \hfill [team names]}
 \vspace{-0.4em}
 \begin{center}
-{\Large\textbf{Low-rank empirical Bayes shrinkage of EGGROLL gradients}}\\[0.25em]
-{\large A prior learned from the same loss values cuts the error from $d/N$ to about $s(m+n)/N$, but speeds up training only in a narrow window}
+{\Large\textbf{Zeroth-order gradient estimation as low-rank matrix regression}}\\[0.25em]
+{\large A nuclear-norm penalty cuts the error of EGGROLL's estimate from $d/N$ to about $s(m+n)/N$, but speeds up training only in a narrow window}
 \end{center}
 \vspace{-0.6em}
 
 \section{Question and motivation}
-Evolution strategies (ES) train a model from loss values alone, with no backpropagation. The EGGROLL method~[1] makes ES practical for models with billions of parameters. For a weight matrix $W\in\R^{m\times n}$ it draws $N$ random rank-one matrices $E_j=a_jb_j^\top$ (\emph{probes}), measures the slope of the loss $f$ along each probe, and averages:
+Zeroth-order (ZO) methods minimize a loss $f$ using only its values, without backpropagation. EGGROLL~[1], a ZO method from the family of evolution strategies, makes this practical for models with billions of parameters. For a weight matrix $W\in\R^{m\times n}$ with gradient $G=\nabla f(W)$, it draws $N$ random rank-one matrices $E_j=a_jb_j^\top$ with Gaussian $a_j$, $b_j$ (\emph{probes}), measures the slope of $f$ along each probe, and averages:
 \begin{equation}\label{eq:es}
-y_j=\frac{f(W+\sigma E_j)-f(W-\sigma E_j)}{2\sigma}\approx\ip{E_j}{G},\qquad\Gh=\frac1N\sum_{j=1}^Ny_jE_j,\qquad G=\nabla f(W).
+y_j=\frac{f(W+\sigma E_j)-f(W-\sigma E_j)}{2\sigma}\approx\ip{E_j}{G},\qquad\Gh=\frac1N\sum_{j=1}^Ny_jE_j .
 \end{equation}
+ZO-SGD then uses this \emph{ZO estimate} $\Gh$ in place of the gradient~[L, Lecture 10].
 
-\textbf{A linear regression.} The slopes are $N$ linear measurements of the unknown $G$, which has $d=mn$ entries: a regression with design $E_j$ and response $y_j$. $\Gh$ is its least-squares solution for an \emph{orthogonal} design, $\frac1N\sum_j\mathrm{vec}(E_j)\mathrm{vec}(E_j)^\top=I_d$. Random probes are orthogonal only on average, $\E[\mathrm{vec}(E)\mathrm{vec}(E)^\top]=I_d$, so $\Gh$ is unbiased but has relative error $\E\|\Gh-G\|^2/\|G\|^2=(d+1)/N$~[2]. A probe costs two forward passes, so $N\ll d$ and $\Gh$ is mostly noise (Figure~\ref{fig:idea}b). In course terms~[L, Lecture 10], $\Gh$ is a \emph{noisy oracle} for $G$, and EGGROLL runs SGD with it.
+\textbf{Gradient estimation is a linear regression.} The slopes are $N$ linear measurements of the $d=mn$ entries of $G$. So estimating $G$ is a linear regression with inputs $E_j$ and responses $y_j$. The ZO estimate is its least-squares solution when the inputs are orthogonal, $\frac1N\sum_j\mathrm{vec}(E_j)\mathrm{vec}(E_j)^\top=I_d$. Random probes are orthogonal only on average, so $\Gh$ is unbiased but noisy: its relative error is $\E\|\Gh-G\|^2/\|G\|^2=(d+1)/N$~[2]. Each probe costs two forward passes, so $N\ll d$ in practice, and $\Gh$ is mostly noise (Figure~\ref{fig:idea}b).
 
-\textbf{Gradients are close to low rank.} For a batch of $b$ examples the gradient of a weight matrix is a sum of $b$ outer products, $G=\frac1b\sum_i\delta_ix_i^\top$ (backpropagated error times input), and its singular values decay fast in practice~[12,\,13]. In our network, the gradient of the $512\times512$ hidden matrix has $90\%$ of its energy in $6$ to $10$ of its $512$ directions (Figure~\ref{fig:real}a), largely because the error comes from only $10$ outputs. A matrix of rank $s$ has only $s(m+n-s)$ free entries, so the error could drop from $d/N$ to about $s(m+n)/N$, and to $s/N$ if its singular vectors were known.
-
-\textbf{Empirical Bayes} (EB)~[17--19] is the tool to exploit such structure. It estimates a prior from the same data and then applies the estimator that would be best if the prior were known; for ES this costs no forward pass.
+\textbf{Gradients are close to low rank.} For a batch of $b$ examples, the gradient of a weight matrix is a sum of $b$ outer products (backpropagated error times input), and its singular values decay fast~[12,\,13]. In our network, a $512\times512$ gradient has $90\%$ of its energy $\|G\|^2$ in $6$ to $10$ of its $512$ singular directions (Figure~\ref{fig:real}a). A rank-$s$ matrix has $s(m+n-s)$ free parameters, not $mn$.
 
 \par\smallskip\noindent\hfil\begin{minipage}{0.93\textwidth}
-\textbf{Question.} \emph{Can a low-rank prior, learned from the same $N$ loss values, reduce the relative error of the ES estimate \eqref{eq:es} from $d/N$ to about $s(m+n)/N$? From which $N$ on, how far from the oracle rate $s/N$, and does the better estimate make training faster?}
+\textbf{Question.} \emph{Can we use this low-rank structure, with no extra loss evaluations, to cut the relative error of the ZO estimate from $d/N$ to about $s(m+n)/N$? From which $N$ on, how close does it get to the error $(s+1)/N$ of an oracle that knows the singular vectors of $G$, and does a better estimate make ZO-SGD faster?}
 \end{minipage}\par\smallskip
 
-The answer is not obvious. James--Stein shrinkage, the textbook EB estimator, reduces here to a fixed change of step size (Section~\ref{sec:q1}). Figure~\ref{fig:idea} shows why a low-rank prior can do better: the noise is spread evenly over all directions, so a low-rank gradient stands out in the \emph{singular values} even when every entry is dominated by noise. Table~\ref{tab:answers} lists our answers; the last one is mostly negative.
+\textbf{Approach.} Since this is a regression, we add a penalty, as in ridge or lasso (Section~\ref{sec:form}). Ridge only rescales $\Gh$, which the step size already does; lasso assumes few nonzero entries, which gradients do not have; the nuclear norm, the low-rank version of lasso, fits. Its first proximal step shrinks the singular values of $\Gh$ (Figure~\ref{fig:idea}c,\,d). We analyze this step, compare it with the full solve, and test both on a real gradient. Table~\ref{tab:answers} lists our answers.
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=\textwidth]{fig_idea.pdf}
-\caption{(a) A rank-2 gradient $G$. (b) Its EGGROLL estimate \eqref{eq:es} from $N=16000$ rank-one probes ($d/N=10$). (c) Singular values of (b) over the noise edge (measured from the data): the two directions of $G$ stand out. (d) Algorithm~1 keeps and shrinks them, with no new loss evaluation.}\label{fig:idea}
+\caption{(a) A rank-2 gradient $G$. (b) Its ZO estimate \eqref{eq:es} from $N=16000$ rank-one probes ($d/N=10$). (c) Singular values of (b) over the noise edge measured from the data. (d) After one shrinkage step (Algorithm~1).}\label{fig:idea}
 \end{figure}
 
 \begin{table}[!htb]
@@ -65,110 +64,117 @@ The answer is not obvious. James--Stein shrinkage, the textbook EB estimator, re
 \caption{Our answers ($\theta_i$: singular values of $G$, $s$: its rank, $N^\star_i=\sqrt{mn}\,\|G\|^2/\theta_i^2$).}\label{tab:answers}
 \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xl@{}}
 \toprule
-Prior $\to$ EB estimator & What it gives & Result\\
+Penalty or question & What we find & Where\\
 \midrule
-isotropic $\to$ James--Stein & a fixed step size; no estimator beats error $1-N/d$ & Thm.~\ref{thm:nogo}\\
-low-rank $\to$ singular-value shrinkage & direction $i$ is learned iff $N>N_i^\star$; error about $s(m+n)/N$ (oracle: $(s+1)/N$) & Thm.~\ref{thm:risk}\\
-\quad rank-one probes & needs an empirical null and 2--2.5$\times$ more probes & Sec.~\ref{sec:q2}\\
-faster training? & only if $N\lesssim T$ (a curvature ratio); in our network $T<N_1^\star$: no & Prop.~\ref{prop:ceiling}\\
+ridge, $\frac12\|X\|^2$ & only rescales $\Gh$; without structure nothing beats error $1-N/d$ & Thm.~\ref{thm:nogo}\\
+lasso, $\|X\|_1$ & no gain: for $N<d$ every entry of $G$ is below the noise & Sec.~\ref{sec:q2}\\
+nuclear norm, one step & finds direction $i$ iff $N>N_i^\star$; error $\approx s(m+n)/N$ (oracle $(s+1)/N$) & Thm.~\ref{thm:risk}\\
+nuclear norm, full solve & exact slopes: exact from $\approx3s(m+n)$ probes; noisy slopes: small gain & Sec.~\ref{sec:full}\\
+rank-one probes & the threshold must be measured; $2$--$2.5\times$ more probes & Sec.~\ref{sec:real}\\
+faster ZO-SGD? & only if $N\lesssim T$ (a curvature ratio); in our network, no & Prop.~\ref{prop:ceiling}\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{Related work and formulation}
-\textbf{ES and zeroth-order methods.} EGGROLL is due to~[1]; [2] shows that the error of \eqref{eq:es} is $(d+1)/N$ for dense Gaussian probes, almost the same for low-rank probes, and half of it with a leave-one-out baseline. Other zeroth-order methods exploit sparse gradients~[8,\,9], learned subspaces~[10,\,11] or low-rank probes~[12,\,13]; MeZO~[14] explains zeroth-order fine-tuning by the low effective rank of the Hessian. Our notes~[N,\,D] study EGGROLL's step size and stability.
+\section{Related work and formulation}\label{sec:form}
+\textbf{ZO methods.} EGGROLL is due to~[1]; [2] computes the error of \eqref{eq:es} for Gaussian and low-rank probes and halves it with a baseline. Other ZO methods exploit sparse gradients with lasso-type recovery~[8,\,9], learned subspaces~[10,\,11] or low-rank probes~[12,\,13]; MeZO~[14] explains ZO fine-tuning by the low effective rank of the Hessian; our notes~[N,\,D] study EGGROLL's step size.
 
-\textbf{Low-rank matrix regression.} Recovering a low-rank matrix from linear measurements is matrix sensing, or trace regression~[6,\,7,\,23--25]. With exact measurements and a known rank, iterative methods recover $G$ from about $c\,s(m+n)$ measurements~[6,\,7,\,15]; Allen et al.~[3] use this for zeroth-order gradients. For a rank-$s$ matrix seen in white noise, no estimator beats an error of order $s(m+n)$ times the noise variance~[24], and soft-thresholding the singular values of $\frac1N\sum_jy_jX_j$ attains this rate up to a logarithm when the law of the design is known~[25]. We (i) analyze one SVD of \eqref{eq:es} with the optimal shrinker of~[4], with an exact error curve and a sharp threshold at \emph{every} $N$ and without the rank; (ii) use that for ES the noise variance is $\|G\|^2/N$ and known from the data; (iii) treat EGGROLL's rank-one probes; (iv) ask whether a better estimate speeds up descent.
-
-\textbf{Variance reduction and empirical Bayes.} SVRG~[L, Lectures 11--12] reduces the variance of a finite-sum oracle with a control variate (the baseline of~[2] is one for ES); we instead shrink each estimate with a prior learned from the same evaluations. EB goes back to Robbins~[17] and to James--Stein shrinkage~[18] read as EB~[19], with extensions to matrices~[20]; we use optimal singular-value shrinkage~[4,\,5] and Efron's empirical null~[21].
+\textbf{Low-rank matrix regression} (matrix sensing, trace regression~[6,\,23--25]). Nuclear-norm minimization~[6] and iterative hard thresholding~[7,\,15] recover a rank-$s$ matrix from about $c\,s(m+n)$ exact measurements; Allen et al.~[3] use the latter for ZO gradients with a known rank. With noisy measurements no method beats an error of order $s(m+n)$ times the noise variance~[24], and one soft-thresholding step of $\frac1N\sum_jy_jE_j$ reaches this rate up to a logarithm~[25]. Optimal shrinkage~[4,\,5] improves on soft-thresholding. Setting the shrinkage from the same data is empirical Bayes~[17--20]; our measured threshold follows Efron's empirical null~[21].
 
 \textbf{Setting.} $G\in\R^{m\times n}$ with $m\le n$, $\beta=m/n$, $d=mn$ and singular values $\theta_1\ge\theta_2\ge\dots$; $\|\cdot\|$ is the Frobenius norm. We assume:
 \begin{itemize}[leftmargin=2.6em]
-\item[(A1)] \emph{Exact slopes:} $y_j=\ip{E_j}{G}$ (exact for quadratic $f$; error $O(\sigma)$ for $L$-smooth $f$; Appendix~\ref{app:proofs}).
+\item[(A1)] \emph{Exact slopes:} $y_j=\ip{E_j}{G}$ (exact for quadratic $f$; error $O(\sigma)$ for smooth $f$; Appendix~\ref{app:proofs}).
 \item[(A2)] \emph{Probes} are independent of $G$, and either \emph{dense} (i.i.d.\ $N(0,1)$ entries) or \emph{rank-$r$} ($E_j=A_jB_j^\top/\sqrt r$ with i.i.d.\ $N(0,1)$ entries in $A_j\in\R^{m\times r}$, $B_j\in\R^{n\times r}$; EGGROLL uses $r=1$).
 \end{itemize}
-An \emph{estimator} is a function $\tilde G$ of the data $(E_j,y_j)_{j\le N}$. Its \emph{relative error} is $\err(\tilde G)=\E\|\tilde G-G\|^2/\|G\|^2$; $\err(0)=1$, and $\err(\Gh)=(d+1)/N$ for dense probes.
+An \emph{estimator} $\tilde G$ is any function of the data $(E_j,y_j)_{j\le N}$, and its \emph{relative error} is $\err(\tilde G)=\E\|\tilde G-G\|^2/\|G\|^2$. Note $\err(0)=1$, while $\err(\Gh)=(d+1)/N$ is above $1$ when $N<d$. But a rescaled $\Gh$ gives the same ZO-SGD step with another step size, so the real question is whether an estimator beats \emph{every rescaling} of $\Gh$.
 
-\textbf{Priors and empirical Bayes.} By Theorem~\ref{thm:spike} below, up to small terms,
-\begin{equation}\label{eq:model}
-\Gh=G+\nu Z,\qquad\nu^2=\|G\|^2/N,\qquad Z\ \text{with i.i.d.\ }N(0,1)\text{ entries}.
+\textbf{Penalized least squares.} For a penalty $R$ and a level $\lambda\ge0$, consider
+\begin{equation}\label{eq:pls}
+\min_X\ \frac1{2N}\sum_{j=1}^N\big(y_j-\ip{E_j}{X}\big)^2+\lambda R(X).
 \end{equation}
-A \emph{prior} is a probability model for $G$ with \emph{hyperparameters}; the \emph{Bayes estimator} is best in squared error when they are known, and an \emph{EB estimator} plugs in estimates from the same data. We compare two priors. (P0) \emph{Isotropic}, $G\sim N(0,\tau^2I_d)$: the Bayes estimator is ridge shrinkage $\frac{\tau^2}{\tau^2+\nu^2}\Gh$. (P1) \emph{Low-rank}, $G=\sum_{i\le s}\theta_iu_iv_i^\top$ with random singular vectors: the best rule that keeps the singular vectors of $\Gh$ shrinks its singular values, and the hyperparameters are the strengths $\theta_i$. As a benchmark, the \emph{oracle} knows $u_i$, $v_i$ and projects: $\tilde G=\sum_{i\le s}\ip{u_iv_i^\top}{\Gh}\,u_iv_i^\top$. In course terms, $\Gh$ is a gradient (forward) step from $0$ on the fit $\frac1{2N}\sum_j(y_j-\ip{E_j}{X})^2$, and a penalty adds a prox (backward) step~[L, Lecture 14]; for the nuclear norm the prox soft-thresholds the singular values. EB chooses the penalty from the data.
-
-\textbf{Three precise questions.} (Q1) Under (P0), how small can the error of any estimator be? (Q2) Under (P1), what is the error of the EB estimator, from which $N$ on are the strengths learnable, and how far is it from the oracle? What changes for rank-one probes? (Q3) For a quadratic $f$, how much more does one SGD step decrease $f$, in expectation, with a better estimate than with $\Gh$?
+At $X=0$ the gradient of the first term is $-\Gh$. So $\Gh$ is one gradient step from $0$ with step size $1$, and one proximal-gradient step~[L, Lecture 14] gives $X_1=\prox_{\lambda R}(\Gh)$:
+\begin{itemize}[leftmargin=1.5em]
+\item ridge, $R=\frac12\|X\|^2$: $X_1=\Gh/(1+\lambda)$, a rescaling;
+\item lasso~[26], $R=\|X\|_1=\sum_{a,b}|X_{ab}|$: each entry of $\Gh$ is soft-thresholded at $\lambda$;
+\item nuclear norm, $R=\|X\|_*=\sum_i\theta_i(X)$: each singular value of $\Gh$ is soft-thresholded at $\lambda$; the singular vectors are kept.
+\end{itemize}
+Our estimator, Algorithm~1, is the nuclear-norm step with two changes: each singular value is shrunk by the optimal rule of~[4], which has less bias than soft-thresholding, and the threshold is set from the data, with no tuning and no extra loss evaluation. Many proximal steps solve \eqref{eq:pls} fully (the \emph{full solve}; we use FISTA~[27]). In Bayesian terms, ridge is a Gaussian prior, the nuclear norm a low-rank prior, and setting $\lambda$ from the data is empirical Bayes.
 
 \section{Approach and results}
-Ours are Theorem~\ref{thm:spike}, Algorithm~1, the thresholds and rates for ES, and the experiments; the rest uses standard arguments and known limits~[4,\,5,\,14]. Details: Appendices~\ref{app:proofs}--\ref{app:exp}.
+New here: Theorem~\ref{thm:spike}, Algorithm~1 with its measured threshold, the thresholds and rates for ZO estimates (at every $N$, no rank needed), one step against the full solve, and the experiments; the rest uses known results~[4,\,5,\,14]. Details: Appendices~\ref{app:proofs}--\ref{app:exp}.
 
-\subsection{The observation model}
-\begin{theorem}[The ES estimate is the gradient plus white noise]\label{thm:spike}
+\subsection{The ZO estimate is the gradient plus white noise}
+\begin{theorem}\label{thm:spike}
 Assume (A1) and dense probes. For every $G\ne0$, with $u=G/\|G\|$,
 \[
 \Gh\ \overset{d}{=}\ \alpha\,G+\sqrt{\alpha}\,\frac{\|G\|}{\sqrt N}\big(\Gamma-\ip{\Gamma}{u}u\big),
 \]
 where $\Gamma$ has i.i.d.\ $N(0,1)$ entries, $N\alpha\sim\chi^2_N$, and $\Gamma$ and $\alpha$ are independent.
 \end{theorem}
-Since $\alpha\approx1$, this is \eqref{eq:model}. The noise variance is known, $\hat\nu^2=\frac1{N^2}\sum_jy_j^2$, and proportional to $\|G\|^2$: unlike for the finite-sum oracles of~[L, Lecture 11], the noise vanishes at critical points.
+Since $\alpha\approx1$, this says $\Gh\approx G+\nu Z$, with noise level $\nu^2=\|G\|^2/N$ and $Z$ with i.i.d.\ $N(0,1)$ entries. The noise level is known from the data, $\hat\nu^2=\frac1{N^2}\sum_jy_j^2$, and shrinks with $\|G\|$.
 
-\subsection{Q1: an isotropic prior has nothing to learn}\label{sec:q1}
-\begin{theorem}[No gain without structure]\label{thm:nogo}
+\subsection{Q1: can anything beat a rescaling of \texorpdfstring{$\Gh$}{the ZO estimate} without structure?}\label{sec:q1}
+\begin{theorem}\label{thm:nogo}
 Assume (A1), probes of any law that are independent of $G$, and $N<d$. If the direction of $G$ is uniformly random (any rotation-invariant law with $\E\|G\|^2=1$), then every estimator satisfies $\E\|\tilde G-G\|^2\ge1-N/d$.
 \end{theorem}
-\emph{In words:} $N$ probes reveal $N$ coordinates of $G$ and nothing about the rest. Under (P0), $\nu^2\approx d\tau^2/N$ grows with $\tau^2$, so the Bayes factor $\tau^2/(\tau^2+\nu^2)\approx N/(N+d)$ does not depend on $\tau^2$: there is nothing to learn, and James--Stein is a fixed step size. \emph{A useful prior must prefer some directions.}
+\emph{In words:} $N$ probes reveal $N$ of the $d$ coordinates of $G$, and without structure nothing is known about the rest. The best rescaling of $\Gh$ (ridge with the best $\lambda$) already has error $(d+1)/(N+d+1)\approx1-N/d$, and a rescaling only changes the step size. \emph{A useful penalty must prefer some directions.}
 
-\subsection{Q2: a low-rank prior}\label{sec:q2}
-Under (P1), the singular values of the noise in \eqref{eq:model} stay below the \emph{noise edge} $\nu(\sqrt m+\sqrt n)$~[16], and strong directions of $G$ rise above it (Figure~\ref{fig:idea}c), so their strengths can be read off. \textbf{Algorithm~1} (Appendix~\ref{app:alg}) needs one SVD and no loss evaluation: it measures the noise edge from the data, keeps the directions above it and shrinks them optimally for white noise~[4] (\emph{spectral step}), and gives the rest one James--Stein weight (\emph{bulk step}: the isotropic prior for the remainder). Without the bulk step it is \emph{singular-value shrinkage}. The SVD is cheap: with rank-one probes, a product $\Gh v=\frac1N\sum_jy_j(b_j^\top v)\,a_j$ costs $O(N(m+n))$, so a truncated SVD costs about as much as drawing the probes, far less than the $2N$ forward passes.
+\subsection{Q2: when does the nuclear norm find the structure, and how small is the error?}\label{sec:q2}
+The singular values of the noise $\nu Z$ stay below the \emph{noise edge} $\nu(\sqrt m+\sqrt n)$~[16], while strong directions of $G$ rise above it (Figure~\ref{fig:idea}c). \textbf{Algorithm~1} (Appendix~\ref{app:alg}) needs one SVD and no loss evaluation. It measures the noise edge from the data, shrinks the singular values above it optimally~[4] (\emph{spectral step}), and multiplies the others by one ridge weight (\emph{bulk step}). Without the bulk step we call it \emph{one-step shrinkage}. The SVD is cheap: with rank-one probes, a product $\Gh v=\frac1N\sum_jy_j(b_j^\top v)\,a_j$ costs $O(N(m+n))$, far less than the $2N$ forward passes.
 
-\begin{theorem}[Detection threshold and error of the spectral step]\label{thm:risk}
-Assume (A1), dense probes, $G$ of fixed rank, and $m,n,N\to\infty$ with $m/n\to\beta\le1$ and each $N\theta_i^2/(\sqrt{mn}\,\|G\|^2)$ fixed. The spectral step keeps the $i$-th direction of $G$ if and only if
+\begin{theorem}\label{thm:risk}
+Assume (A1), dense probes, $G$ of fixed rank, and $m,n,N\to\infty$ with $m/n\to\beta\le1$ and each $N\theta_i^2/(\sqrt{mn}\,\|G\|^2)$ fixed. The spectral step keeps the $i$-th singular direction of $G$ if and only if
 \begin{equation}\label{eq:Nstar}
 N>N_i^\star:=\sqrt{mn}\,\|G\|^2/\theta_i^2 .
 \end{equation}
-Its squared error is then below both $\theta_i^2$ and $\nu^2(m+n)$, and tends to $\nu^2(m+n)$ as $\theta_i$ grows (exact formula in Appendix~\ref{app:proofs}); a lost direction costs $\theta_i^2$.
+A kept direction then contributes less than $\min\{\theta_i^2,\ \nu^2(m+n)\}$ to the squared error (exact formula in Appendix~\ref{app:proofs}), and a missed one contributes $\theta_i^2$.
 \end{theorem}
-\emph{In words:} three rates follow (Appendix~\ref{app:proofs}). Plain ES has relative error $(d+1)/N$. The spectral step has at most $k(m+n)/N$ if it detects $k$ directions, plus the energy share of the lost ones: about $s(m+n)/N$ once all directions are well above their thresholds. The oracle has exactly $(s+1)/N$. The prior becomes learnable at $N\sim\sqrt{mn}\,\|G\|^2/\theta_i^2$, far below $d$; the factor $m+n$ against the oracle is the price of not knowing the singular vectors. Figure~\ref{fig:risk}a confirms the error curve (no fit). With a known rank and exact slopes, recovery~[3] is exact from about $3s(m+n-s)$ probes (Appendix~\ref{app:exp}); Algorithm~1 needs no rank; below the thresholds it returns almost the zero estimate.
+\emph{In words:} the error falls in three steps (Appendix~\ref{app:proofs}). The ZO estimate has relative error $(d+1)/N$. One-step shrinkage has at most $(m+n)/N$ per found direction, plus the energy share of the missed ones: about $s(m+n)/N$ once all directions are found. The oracle has exactly $(s+1)/N$. A direction is found from $N\sim\sqrt{mn}\,\|G\|^2/\theta_i^2$ on, far below $d$, and the factor $m+n$ against the oracle is the price of estimating the singular vectors. Figure~\ref{fig:risk}a confirms the error curve (no fitted constants).
+
+\textbf{Why lasso does not help.} A low-rank $G$ with generic singular vectors has all entries of about the same size, $\|G\|/\sqrt d$, while each entry of $\Gh$ carries noise of size $\nu=\|G\|/\sqrt N$. For $N<d$ every entry is below the noise, and entrywise thresholding returns almost $0$ (Figure~\ref{fig:risk}b,\,c). The SVD pools the signal of all entries into a few singular values.
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\textwidth]{fig_risk.pdf}
-\caption{$G\in\R^{80\times120}$ with singular values $\propto(1,0.6,0.35)$, so $s=3$; 20 repetitions. (a) Dense probes; dots: ES and singular-value shrinkage (simulation); lines: $(d+1)/N$, Theorem~\ref{thm:risk}, $s(m+n)/N$ and the oracle $(s+1)/N$; dotted: thresholds \eqref{eq:Nstar}. (b) Singular-value shrinkage with three kinds of probes. (c) Top singular value of the noise $\Gh-G$ over the white-noise edge.}\label{fig:risk}
+\caption{$G\in\R^{80\times120}$ of rank $s=3$, singular values $\propto(1,0.6,0.35)$. (a) Dense probes, 20 draws; dots: ZO estimate and one-step shrinkage; lines: $(d+1)/N$, Theorem~\ref{thm:risk}, $s(m+n)/N$ and the oracle $(s+1)/N$; dotted: thresholds \eqref{eq:Nstar}. (b), (c) Rank-one probes, median of 10 draws: one proximal step for each penalty (ridge and lasso with data-driven levels, nuclear norm with soft-thresholding at the measured edge or with our optimal shrinkage), and the full nuclear-norm solve. (b) exact slopes; (c) noisy slopes, $y_j=\ip{E_j}{G}+\varepsilon_j$ with $\varepsilon_j\sim N(0,\|G\|^2)$.}\label{fig:risk}
 \end{figure}
 
-\textbf{Rank-one probes need an empirical null.}\phantomsection\label{sec:null} EGGROLL's rank-one probes break \eqref{eq:model}: the total noise hardly changes~[2], but its extra part lies along the singular directions of $G$, with up to three times the variance, and has heavy tails (Proposition~\ref{prop:cov}, Appendix~\ref{app:proofs}). The theoretical edge is then too low (Figure~\ref{fig:risk}c), and shrinkage becomes worse than the zero estimate. As in Efron's empirical null~[21], Algorithm~1 measures the edge from the data: random signs $\epsilon_j$ remove the signal from $\sum_j\epsilon_jy_jE_j$ but keep the noise. Rank-one probes then need 2--2.5 times more probes than dense ones (Figure~\ref{fig:risk}b): \emph{a higher probe rank does not make ES more accurate, but easier to denoise.}
+\subsection{One step or the full solve?}\label{sec:full}
+Figure~\ref{fig:risk}b,\,c compares the penalties on the same rank-one probes. With \emph{exact} slopes the full nuclear-norm solve is far better. It recovers $G$ almost exactly from about three times the $s(m+n-s)$ free parameters (error $0.0015$ at $2.7$ times, below $10^{-5}$ from $4.2$ times), as~[3,\,6] predict, and it is better already below that ($0.19$ against $0.70$ at $N=1000$). With \emph{noisy} slopes exact recovery is impossible. The full solve with $\lambda\to0$ then fits the noise (error up to $7.4$), and with the best $\lambda$, chosen in hindsight, its error is only $13$--$26\%$ lower than that of one step: both follow the rate $s(m+n)/N$ of~[24,\,25]. One step needs no tuning and costs one SVD; the full solve pays off when the slopes are accurate and $N$ is large.
 
-\subsection{A real gradient}\label{sec:real}
-We take as $G$ the exact gradient of the $512\times512$ hidden matrix of a tanh network ($64$--$512$--$512$--$10$, 256 \texttt{digits} images) after 100 gradient steps, and run the regression \eqref{eq:es} on it with rank-one probes (Figure~\ref{fig:real}b; other states in Appendix~\ref{app:exp}). ES has error $d/N$, as predicted. Singular-value shrinkage detects nothing for $N\le4096$ ($N_1^\star=2246$, and rank-one probes need more), then cuts the error to $0.67$ at $N=16384$ and to $0.25$ at $N=65536$, $16$ times below ES and close to Theorem~\ref{thm:risk} for dense probes ($0.22$). The oracle is far lower ($0.0012$): the $10$ to $20$ directions that carry the energy are learned one by one as $N$ grows, and each costs $\nu^2(m+n)$ instead of $\nu^2$.
+\subsection{Rank-one probes and a real gradient}\label{sec:real}
+\textbf{Rank-one probes need a measured threshold.}\phantomsection\label{sec:null} EGGROLL's rank-one probes keep the total noise~[2] but add noise along the singular directions of $G$, with up to three times the variance and heavy tails (Proposition~\ref{prop:cov}), so the theoretical noise edge is too low. Algorithm~1 measures the edge instead: random signs $\epsilon_j$ remove the signal from $\frac1N\sum_j\epsilon_jy_jE_j$ but keep the noise, as in Efron's empirical null~[21]. Rank-one probes then need $2$--$2.5$ times more probes than dense ones (Appendix~\ref{app:exp}).
+
+\textbf{A real gradient.} We take as $G$ the exact gradient of the $512\times512$ hidden matrix of a tanh network ($64$--$512$--$512$--$10$, 256 \texttt{digits} images) after 100 gradient steps, and run the regression with rank-one probes (Figure~\ref{fig:real}b; other states in Appendix~\ref{app:exp}). The ZO estimate has error $d/N$, as predicted. One-step shrinkage finds nothing for $N\le4096$ ($N_1^\star=2246$, and rank-one probes need more), then cuts the error to $0.67$ at $N=16384$ and to $0.25$ at $N=65536$, $16$ times below the ZO estimate and close to Theorem~\ref{thm:risk} for dense probes ($0.22$). The full nuclear-norm solve does much better with these exact slopes: $0.42$ at $N=16384$ and $0.012$ at $N=65536$, $21$ times below one step and $10$ times above the oracle ($0.0012$); it took 6 minutes on 4 CPU cores (Appendix~\ref{app:exp}).
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\textwidth]{fig_real.pdf}
-\caption{(a) Share of $\|G\|^2$ in the top $k$ singular directions, for the gradient of the $512\times512$ hidden matrix of our network at three points of gradient descent. (b) Regression \eqref{eq:es} on this matrix after 100 steps, rank-one probes, mean of 3 draws; lines: $(d+1)/N$ and Theorem~\ref{thm:risk} (dense probes); dotted: $N_1^\star$. (c) Quadratic of Section~\ref{sec:q3}, $N=4000$ rank-one probes per step, best step size per method.}\label{fig:real}
+\caption{(a) Share of $\|G\|^2$ in the top $k$ singular directions, for the gradient of the $512\times512$ hidden matrix of our network at three points of gradient descent. (b) Regression on this matrix after 100 steps, rank-one probes, mean of 3 draws; lines: $(d+1)/N$ and Theorem~\ref{thm:risk} (dense probes); squares: full nuclear-norm solve (one draw); dotted: $N_1^\star$. (c) Quadratic of Section~\ref{sec:q3}, $N=4000$ rank-one probes per step, best step size per method.}\label{fig:real}
 \end{figure}
 
-\subsection{Q3: a better estimate helps descent only in a window}\label{sec:q3}
-\begin{proposition}[What a perfect estimate can gain]\label{prop:ceiling}
-Assume (A1), probes of rank $r$ (dense: $1/r=0$), and a quadratic $f$ with Hessian $H\succeq0$ and $\ip{G}{HG}>0$. With the best step size, one SGD step $W-\eta U$ decreases $f$ in expectation by $\Delta(U)=(\E\ip{G}{U})^2/(2\,\E\ip{U}{HU})$, and
+\subsection{Q3: how much faster can ZO-SGD be with a better estimate?}\label{sec:q3}
+\begin{proposition}\label{prop:ceiling}
+Assume (A1), dense probes, and a quadratic $f$ with Hessian $H\succeq0$ and $\ip{G}{HG}>0$. With the best step size, one ZO-SGD step $W-\eta U$ decreases $f$ in expectation by $\Delta(U)=(\E\ip{G}{U})^2/(2\,\E\ip{U}{HU})$. For the ZO estimate,
 \[
-\frac{\Delta(G)}{\Delta(\Gh)}=1+\frac{1+T+2S/r}{N},\qquad T=\frac{\tr(H)\,\|G\|^2}{\ip{G}{HG}},\qquad0\le S\le3T\ \text{ (formula in Appendix~\ref{app:proofs})};
+\frac{\Delta(G)}{\Delta(\Gh)}=1+\frac{1+T}{N},\qquad T=\frac{\tr(H)\,\|G\|^2}{\ip{G}{HG}},
 \]
-every unbiased estimator $U$ satisfies $\Delta(U)\le\Delta(G)$.
+and no unbiased estimator $U$ has $\Delta(U)>\Delta(G)$. Rank-one probes add $2S/N$ with $0\le S\le3T$ (Appendix~\ref{app:proofs}).
 \end{proposition}
-\emph{In words:} Lemma (ED)~[L] charges the noise through $L\,\E\|U\|^2$, but the exact charge is $\E\ip{U}{HU}$. The ES noise is spread over all directions and meets only the average curvature: $T=d$ if $H=hI$, but if $G$ lies along a few large eigenvalues of $H$, $T$ is about the effective rank $\tr(H)/\lambda_{\max}(H)$~[14], far below $d$. Rank-one probes add $2S$, the curvature along the singular directions of $G$. Even a perfect estimate gains only this factor, so \textbf{denoising can speed up descent only in the window $N\lesssim T$}, and the spectral step also needs $N>N_1^\star$.
+\emph{In words:} Lemma (ED)~[L] charges the noise through $L\,\E\|U\|^2$; the exact charge is $\E\ip{U}{HU}$. The ZO noise is spread over all directions and meets only the average curvature: $T=d$ if $H=hI$, but $T\approx\tr(H)/\lambda_{\max}(H)$, the effective rank~[14], if $G$ lies along the top eigenvectors of $H$. Even a perfect estimate gains only this factor, so \textbf{a better estimate can speed up descent only in the window $N\lesssim T$}.
 
-\emph{A quadratic inside the window.} $f(W)=\frac12\|W-W^\star\|^2$ with a rank-3 target $W^\star\in\R^{200\times200}$ and $N=4000$ ($T=d=40000$, $N_1^\star=311$): the exact gradient is $11$ times better per step, and ES needs 50 steps to reduce the loss 100-fold (Figure~\ref{fig:real}c). Singular-value shrinkage removes $58\%$ of the loss in one step but then stalls: its errors leave residuals below the detection level, so its prior becomes wrong. Algorithm~1 adapts (its bulk weight rises to about $N/(N+d)$) and needs 32 steps. \emph{Outside the window}, in our network, $T$ stays between $80$ and $580$, below the thresholds $N_1^\star$, and shrinkage, though more accurate, trains more slowly than ES (Appendix~\ref{app:exp}).
+\emph{A quadratic inside the window.} $f(W)=\frac12\|W-W^\star\|^2$ with a rank-3 target $W^\star\in\R^{200\times200}$ and $N=4000$ ($T=d=40000$, $N_1^\star=311$). The exact gradient is $11$ times better per step, and the ZO estimate needs 50 steps to reduce the loss 100-fold (Figure~\ref{fig:real}c). One-step shrinkage removes $58\%$ of the loss in one step but then stalls: its errors leave residuals below the detection level, where the low-rank assumption is wrong. Algorithm~1 adapts (its bulk weight rises to about $N/(N+d)$) and needs 32 steps; recovery with the known rank~[3] needs one. \emph{Outside the window}: in our network $T\le580$, below all thresholds $N_1^\star$, and shrinkage trains more slowly than the ZO estimate (Appendix~\ref{app:exp}).
 
 \section{Discussion and limitations}
-\textbf{What the results establish.} Without structure nothing can be learned: the ES noise scales with the gradient, so an isotropic prior gives only a step size, and no estimator beats error $1-N/d$. A low-rank prior can be learned from the same evaluations: direction $i$ becomes detectable at $N_i^\star=\sqrt{mn}\,\|G\|^2/\theta_i^2$, and each detected direction costs $\nu^2(m+n)$ instead of a share of $\nu^2mn$, so the error drops from $d/N$ toward $s(m+n)/N$. The remaining factor $m+n$ against the oracle is the price of learning the singular vectors. Faster training is a different target. It needs $N\lesssim T$, a condition on the loss, not on the estimator, which limits every unbiased variance reduction for ES, including the baseline of~[2]. For training, EB should target the curvature-weighted error $\ip{\tilde G-G}{H(\tilde G-G)}$.
+\textbf{What the results establish.} Seen as a regression, ZO gradient estimation has a clear answer to ``which penalty?''. Ridge, and any method without structure, only rescales. The nuclear norm uses the low rank of gradients: one closed-form step cuts the error from $d/N$ toward $s(m+n)/N$ once $N>N_i^\star=\sqrt{mn}\,\|G\|^2/\theta_i^2$, with no tuning; the factor $m+n$ against the oracle is the price of the unknown singular vectors. With exact slopes the full solve does much better ($21\times$ on our real gradient); with noisy slopes one step is almost as good. Faster training needs $N\lesssim T$, a condition on the loss, not on the estimator, which limits every unbiased variance reduction for ZO estimates, including the baseline of~[2]. In our network $T<N_1^\star$, so better estimates do not train faster.
 
-\textbf{Which assumptions matter.} (A1) needs a small $\sigma$. Theorems~\ref{thm:spike} and~\ref{thm:risk} assume dense probes and large dimensions; for rank-one probes we have the noise covariance, the empirical null and simulations. EB is only as good as its prior class (the stall above). Proposition~\ref{prop:ceiling} is for quadratics. One small network, plain SGD.
-
-\textbf{What remains unresolved.} Iterative use of the prior (recovery~[3] once $N$ is large enough); priors that persist over steps, like SVRG's snapshots, to lower the thresholds; nonparametric EB for the spectrum~[22]; Adam-type updates; large models.
+\textbf{Limitations and open questions.} (A1) needs a small $\sigma$, and noisy slopes shrink the advantage of the full solve. Theorems~\ref{thm:spike} and~\ref{thm:risk} assume dense probes and large dimensions; for rank-one probes we have the noise covariance, the measured threshold and simulations. A penalty helps only if its structure is right (the stall above). Proposition~\ref{prop:ceiling} is for quadratics; one small network, plain SGD. Open: choosing $\lambda$ for the full solve from held-out probes (no extra evaluations), learning the shape of the spectrum~[22], structure that persists across steps, large models.
 
 \newpage
 \section{References and supporting material}
 Code and reproduction details: Appendix~\ref{app:exp}. Use of AI (Claude, Anthropic): Appendix~\ref{app:ai}.
 
-{\small\sloppy\linespread{0.94}\selectfont
+{\small\sloppy\linespread{0.9}\selectfont
 \begin{itemize}[leftmargin=2.2em,itemsep=0pt]
 \item[{[L]}] M. D\'iaz. Optimization for Data Science, lecture notes, Autumn 2026. \url{https://mateodd25.github.io/opti-ds/}.
 \item[{[1]}] B. Sarkar et al. Evolution strategies at the hyperscale. arXiv:2511.16652, 2025.
@@ -196,6 +202,8 @@ Code and reproduction details: Appendix~\ref{app:exp}. Use of AI (Claude, Anthro
 \item[{[23]}] A. Rohde, A. B. Tsybakov. Estimation of high-dimensional low-rank matrices. \emph{Ann.\ Statist.} 39(2), 2011.
 \item[{[24]}] E. J. Cand\`es, Y. Plan. Tight oracle inequalities for low-rank matrix recovery from a minimal number of noisy random measurements. \emph{IEEE Trans.\ Inf.\ Theory} 57(4), 2011.
 \item[{[25]}] V. Koltchinskii, K. Lounici, A. B. Tsybakov. Nuclear-norm penalization and optimal rates for noisy low-rank matrix completion. \emph{Ann.\ Statist.} 39(5), 2011.
+\item[{[26]}] R. Tibshirani. Regression shrinkage and selection via the lasso. \emph{J. R. Stat.\ Soc.\ B} 58(1), 1996.
+\item[{[27]}] A. Beck, M. Teboulle. A fast iterative shrinkage-thresholding algorithm for linear inverse problems. \emph{SIAM J. Imaging Sci.} 2(1), 2009.
 \item[{[D]}] Our draft. \emph{Quadratic stability and excess risk of EGGROLL}, 2026.
 \item[{[N]}] Our notes. \emph{Variance reduction for low-rank evolution strategies: curvature noise, perturbation radius, and factor design}, November 2026.
 \end{itemize}}

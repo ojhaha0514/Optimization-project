@@ -20,7 +20,7 @@ plt.rcParams.update({
     "legend.frameon": False, "pdf.fonttype": 42, "axes.titlepad": 5, "xtick.major.size": 2.5, "ytick.major.size": 2.5,
     "xtick.minor.size": 0, "ytick.minor.size": 0, "axes.axisbelow": True})
 MK = dict(markeredgecolor="white", markeredgewidth=0.5)   # white ring around markers
-which = sys.argv[1:] or ["1", "2", "3", "A"]
+which = sys.argv[1:] or ["1", "2", "3", "A", "P"]
 
 
 def title(ax, s):
@@ -37,7 +37,7 @@ if "1" in which:   # -----------------------------------------------------------
     fig = plt.figure(figsize=(6.5, 1.40))
     gs = fig.add_gridspec(1, 5, width_ratios=[1, 1, 1.22, 1, 0.045], wspace=0.16, left=0.012, right=0.955, top=0.87, bottom=0.115)
     for k, (M, t, sub) in enumerate([(G, "(a) true gradient $G$", "rank 2, $400\\times400$"),
-                                     (Gh, "(b) ES estimate", "relative error %.1f" % e0), (None, "", ""),
+                                     (Gh, "(b) ZO estimate", "relative error %.1f" % e0), (None, "", ""),
                                      (S, "(d) after shrinkage", "relative error %.2f" % e1)]):
         if M is None:
             continue
@@ -60,9 +60,10 @@ if "1" in which:   # -----------------------------------------------------------
     fig.savefig("../report/fig_idea.pdf")
     print("fig 1: ES error %.2f, after shrinkage %.3f, top singular values / edge" % (e0, e1), np.round(sv[:4], 2))
 
-if "2" in which:   # ------------------------------------------------------------- Figure 2: error against N
+if "2" in which:   # ------------------------------------------------------------- Figure 2: error against N, and the penalties
     r = json.load(open("results_risk.json")); Ns = np.array(r["Ns"]); d = r["m"] * r["n"]
-    fig, ax = plt.subplots(1, 3, figsize=(6.5, 1.46))
+    pen = json.load(open("results_penalties.json"))
+    fig, ax = plt.subplots(1, 3, figsize=(6.5, 1.50))
     a = ax[0]
     s_, mn_ = len(r["sv"]), r["m"] + r["n"]
     a.loglog(Ns, (d + 1) / Ns, "-", color=BLUE, lw=1.1); a.loglog(Ns, r["dense"]["es"], "o", color=BLUE, **MK)
@@ -70,25 +71,51 @@ if "2" in which:   # -----------------------------------------------------------
     a.loglog(Ns, r["pred"], "-", color=ORANGE, lw=1.1); a.loglog(Ns, r["dense"]["opt"], "o", color=ORANGE, **MK)
     for i, x in enumerate(r["Nstar"]):
         a.axvline(x, color=INK2, lw=0.7, ls=(0, (1, 2))); a.text(x * 1.08, 230, "$N^\\star_%d$" % (i + 1), fontsize=6.8, color=INK2, va="top")
-    a.text(1500, 13, "ES estimate", fontsize=6.8); a.text(66, 0.13, "after shrinkage", fontsize=6.8)
+    a.text(1500, 13, "ZO estimate", fontsize=6.8); a.text(66, 0.13, "one step", fontsize=6.8)
     a.text(1700, 0.9, "$s(m+n)/N$", fontsize=6.6, color=INK2, rotation=-12, rotation_mode="anchor")
     a.text(330, 4.0e-2, "oracle $(s+1)/N$", fontsize=6.6, color=INK2, rotation=-12, rotation_mode="anchor")
-    a.set_ylim(3e-4, 300); a.set_ylabel("relative error"); title(a, "(a) dense probes")
-    a = ax[1]
-    for key, col, mk, lab in [("dense", GREEN, "o", "dense"), ("rank4", VIOLET, "^", "rank 4"), ("rank1", RED, "s", "rank 1")]:
-        a.loglog(Ns, r[key]["flip"], mk + "-", color=col, lw=1.1, label=lab, **MK)
-    a.legend(loc="lower left", title="probes", title_fontsize=7, handlelength=1.6, borderaxespad=0.2, labelspacing=0.2)
-    a.set_ylim(0.03, 1.6); title(a, "(b) error after shrinkage")
-    a = ax[2]
-    a.axhline(1, color=INK2, lw=0.8)
-    for key, col, mk, lab in [("dense", GREEN, "o", "dense"), ("rank4", VIOLET, "^", "rank 4"), ("rank1", RED, "s", "rank 1")]:
-        a.semilogx(Ns, r[key]["edge"], mk + "-", color=col, lw=1.1, label=lab, **MK)
-    a.text(330, 1.78, "rank 1", fontsize=6.8); a.text(75, 1.52, "rank 4", fontsize=6.8); a.text(Ns[-1], 0.64, "dense", ha="right", fontsize=6.8)
-    a.set_ylim(0.55, 2.7); a.set_ylabel("top singular value / edge"); title(a, "(c) size of the noise")
+    a.set_ylim(3e-4, 300); a.set_ylabel("relative error"); title(a, "(a) theory check")
+    for a, key, lab in [(ax[1], "A", "(b) exact slopes"), (ax[2], "A_noisy", "(c) noisy slopes")]:
+        P = pen[key]; Np = np.array(P["Ns"]); g = lambda k: np.array([P["N"][str(N)][k] for N in Np])
+        a.loglog(Np, g("ridge"), "-", color=INK2, lw=1.1, label="ridge")
+        a.loglog(Np, g("lasso"), "-", color=VIOLET, lw=1.1, label="lasso")
+        a.loglog(Np, g("soft"), "--", color=ORANGE, lw=1.1, label="nuclear, soft step")
+        a.loglog(Np, g("ours"), "o-", color=ORANGE, lw=1.1, label="nuclear, one step (ours)", **MK)
+        if key == "A":
+            a.loglog(Np, np.maximum(g("full"), 1e-7), "s-", color=AQUA, lw=1.1, ms=3.6, label="nuclear, full solve", **MK)
+            a.axvline(3 * P["dof"], color=INK2, lw=0.7, ls=(0, (1, 2))); a.text(3 * P["dof"] * 1.1, 1e-3, "$3\\times$dof", fontsize=6.6, color=INK2)
+            a.set_ylim(1e-7, 2.5)
+            a.legend(loc="lower left", handlelength=1.6, borderaxespad=0.1, labelspacing=0.12, fontsize=6.0)
+        else:
+            a.loglog(Np, g("full"), "s-", color=AQUA, lw=1.1, ms=3.6, **MK)
+            a.loglog(Np, g("full_best"), "s--", color=AQUA, lw=1.0, ms=3.2, **MK)
+            a.text(5200, 3.2, "full solve,\n$\\lambda\\to0$", fontsize=6.4, color=AQUA, ha="center", linespacing=1.0)
+            a.text(110, 0.13, "full solve,\nbest $\\lambda$ (dashed)", fontsize=6.4, color=AQUA, linespacing=1.0)
+            a.set_ylim(0.08, 12)
+        title(a, lab)
     for a in ax:
         a.set_xlabel("number of probes $N$", labelpad=1)
     fig.tight_layout(pad=0.3, w_pad=0.9); fig.savefig("../report/fig_risk.pdf")
     print("fig 2 written")
+
+if "P" in which:   # ------------------------------------------------------------- appendix figure: probe types
+    r = json.load(open("results_risk.json")); Ns = np.array(r["Ns"])
+    fig, ax = plt.subplots(1, 2, figsize=(5.2, 1.6))
+    a = ax[0]
+    for key, col, mk, lab in [("dense", GREEN, "o", "dense"), ("rank4", VIOLET, "^", "rank 4"), ("rank1", RED, "s", "rank 1")]:
+        a.loglog(Ns, r[key]["flip"], mk + "-", color=col, lw=1.1, label=lab, **MK)
+    a.legend(loc="lower left", title="probes", title_fontsize=7, handlelength=1.6, borderaxespad=0.2, labelspacing=0.2)
+    a.set_ylim(0.03, 1.6); a.set_ylabel("relative error"); title(a, "(a) one step, measured threshold")
+    a = ax[1]
+    a.axhline(1, color=INK2, lw=0.8)
+    for key, col, mk, lab in [("dense", GREEN, "o", "dense"), ("rank4", VIOLET, "^", "rank 4"), ("rank1", RED, "s", "rank 1")]:
+        a.semilogx(Ns, r[key]["edge"], mk + "-", color=col, lw=1.1, label=lab, **MK)
+    a.text(330, 1.78, "rank 1", fontsize=6.8); a.text(75, 1.52, "rank 4", fontsize=6.8); a.text(Ns[-1], 0.64, "dense", ha="right", fontsize=6.8)
+    a.set_ylim(0.55, 2.7); a.set_ylabel("top singular value / edge"); title(a, "(b) size of the noise")
+    for a in ax:
+        a.set_xlabel("number of probes $N$", labelpad=1)
+    fig.tight_layout(pad=0.3, w_pad=0.9); fig.savefig("../report/fig_probes.pdf")
+    print("appendix probe figure written")
 
 if "3" in which:   # ------------------------------------------------------------- Figure 3: a real gradient, and descent
     rg = json.load(open("results_real_gradient.json")); q = json.load(open("results_descent.json"))["isotropic"]
@@ -108,8 +135,13 @@ if "3" in which:   # -----------------------------------------------------------
     a.loglog(Ns, x["es_theory"], "-", color=BLUE, lw=1.1); a.loglog(Ns, x["es"], "o", color=BLUE, **MK)
     a.loglog(Ns, x["pred"], "-", color=ORANGE, lw=1.1); a.loglog(Ns, x["svs"], "s", color=ORANGE, ms=4.0, **MK)
     a.loglog(Ns, x["oracle"], "^", color=INK2, ms=4.2, **MK)
+    pb = json.load(open("results_penalties.json")).get("B", {"N": {}})["N"]
+    if pb:
+        Nb = sorted(int(k) for k in pb)
+        a.loglog(Nb, [pb[str(k)]["full"] for k in Nb], "s", color=AQUA, ms=4.0, **MK)
+        a.text(Nb[-1] * 1.3, pb[str(Nb[-1])]["full"] * 0.55, "full\nsolve", fontsize=6.4, color=AQUA, va="top", linespacing=1.0)
     a.axvline(x["Nstar"][0], color=INK2, lw=0.7, ls=(0, (1, 2))); a.text(x["Nstar"][0] * 0.85, 2.5e-4, "$N^\\star_1$", fontsize=6.8, color=INK2, ha="right")
-    a.text(2.6e4, 28, "ES", fontsize=6.8); a.text(290, 2.4, "after shrinkage", fontsize=6.8); a.text(300, 2.0e-3, "oracle", fontsize=6.8, color=INK2)
+    a.text(2.6e4, 28, "ZO", fontsize=6.8); a.text(290, 2.4, "one step", fontsize=6.8); a.text(300, 2.0e-3, "oracle", fontsize=6.8, color=INK2)
     a.set_ylim(1e-4, 3e3); a.set_xlabel("number of probes $N$", labelpad=1); a.set_ylabel("relative error")
     title(a, "(b) regression on this $G$")
     a = ax[2]; st = np.arange(120)
@@ -117,7 +149,7 @@ if "3" in which:   # -----------------------------------------------------------
         a.semilogy(st, np.maximum(np.array(c), 1e-9), color=col, ls=ls, lw=lw)
     a.set_ylim(1e-6, 3); a.set_xlim(-3, 120); a.set_xlabel("step", labelpad=1); a.set_ylabel("loss / initial loss")
     a.text(5, 2.2e-6, "exact gradient,\nrecovery [3]:\none step", fontsize=6.8, va="bottom", linespacing=1.0)
-    a.text(30, 0.12, "ES", fontsize=6.8); a.text(118, 1.1e-2, "singular-value\nshrinkage", fontsize=6.8, ha="right", va="bottom", linespacing=1.0)
+    a.text(30, 0.12, "ZO", fontsize=6.8); a.text(118, 1.1e-2, "one-step\nshrinkage", fontsize=6.8, ha="right", va="bottom", linespacing=1.0)
     a.annotate("Algorithm 1", xy=(92, 2.5e-5), xytext=(60, 2.2e-6), fontsize=6.8, linespacing=1.0, va="bottom",
                arrowprops=dict(arrowstyle="-", color=INK2, lw=0.6, shrinkA=0, shrinkB=1))
     title(a, "(c) quadratic, $H=I$")
@@ -127,7 +159,7 @@ if "3" in which:   # -----------------------------------------------------------
 if "A" in which:   # ------------------------------------------------------------- appendix figure: decaying spectrum
     q = json.load(open("results_descent.json"))["decaying"]; qe = json.load(open("results_eb_descent.json"))["decaying"]
     fig, a = plt.subplots(figsize=(3.0, 1.9)); st = np.arange(120)
-    for c, col, ls, lw, lab in [(q["gd"]["curve"], INK2, "-", 1.5, "exact gradient"), (q["es"]["curve"], BLUE, "-", 1.5, "ES"), (q["shrink"]["curve"], ORANGE, "-", 1.5, "singular-value shrinkage"),
+    for c, col, ls, lw, lab in [(q["gd"]["curve"], INK2, "-", 1.5, "exact gradient"), (q["es"]["curve"], BLUE, "-", 1.5, "ZO estimate"), (q["shrink"]["curve"], ORANGE, "-", 1.5, "one-step shrinkage"),
                                 (qe["curve"], ORANGE, (0, (3, 1.5)), 1.2, "Algorithm 1")]:
         a.semilogy(st, c, color=col, ls=ls, lw=lw, label=lab)
     a.set_ylim(0.2, 1.1); a.set_yticks([0.2, 0.3, 0.5, 1.0]); a.set_yticklabels(["0.2", "0.3", "0.5", "1"]); a.set_xlabel("step", labelpad=1); a.set_ylabel("loss / initial loss")

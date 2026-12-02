@@ -45,7 +45,7 @@ This is the model $X'+\Gamma/\sqrt n$ of [4, 5] with $X'=\sqrt\alpha X-\ip{\Gamm
 \]
 and for $x_i\le\beta^{1/4}$, $\hat\theta_i\to1+\sqrt\beta$ with asymptotically no correlation between the singular vectors. [4] shows that the loss of a shrinkage rule with values $\eta_i$ then converges to $\sum_i(x_i^2+\eta_i^2-2x_i\eta_ic_i\tilde c_i)$, that the minimizer is $\eta_i=x_ic_i\tilde c_i$, and that this equals the function $\varphi(\hat\theta_i)$ of Algorithm~1. The minimum is $x_i^2(1-c_i^2\tilde c_i^2)=R(x_i)$, and a direction that is not detected contributes $x_i^2$. These limits are continuous in the strengths $x_i$, so they are not changed by replacing $X$ with $X'$, nor by the factor $\sqrt\alpha\to1$. The condition $x_i>\beta^{1/4}$ reads $\theta_i^2N/(\|G\|^2n)>\sqrt{m/n}$, which is \eqref{eq:Nstar}. \qed
 
-The only new step is Theorem~\ref{thm:spike}, which puts the ES estimate into the model of [4, 5]. We did not re-derive the limits of [4, 5]; Figure~\ref{fig:risk}a checks the final formula numerically.
+The only new step is Theorem~\ref{thm:spike}, which puts the ZO estimate into the model of [4, 5]. We did not re-derive the limits of [4, 5]; Figure~\ref{fig:risk}a checks the final formula numerically.
 
 \textbf{The cost of a detected direction.} For $x>\beta^{1/4}$ we have $R(x)<x^2$, and also $R(x)<1+\beta$. To see the second bound, put $t=x^2$. It is equivalent to $(t-1-\beta)\,t\,(t+\beta)(t+1)<(t^2-\beta)^2$, and
 \[
@@ -53,7 +53,7 @@ The only new step is Theorem~\ref{thm:spike}, which puts the ES estimate into th
 \]
 As $x\to\infty$, $R(x)\to1+\beta$, since $(x^4-\beta)^2/(x^2(x^2+\beta)(x^2+1))=x^2-(1+\beta)+O(x^{-2})$. In the original units a detected direction costs $\nu^2nR(x_i)$, which is below $\min\{\theta_i^2,\ \nu^2(m+n)\}$ and tends to $\nu^2(m+n)$; this is the statement of Theorem~\ref{thm:risk}.
 
-\textbf{The three rates.} Divide by $\|G\|^2=N\nu^2$. (1) \emph{Plain ES:} $(d+1)/N$ (the check above). (2) \emph{Spectral step:} in the limit of Theorem~\ref{thm:risk},
+\textbf{The three rates.} Divide by $\|G\|^2=N\nu^2$. (1) \emph{ZO estimate:} $(d+1)/N$ (the check above). (2) \emph{One-step shrinkage} (the spectral step): in the limit of Theorem~\ref{thm:risk},
 \[
 \frac{\|\Sh(\Gh)-G\|^2}{\|G\|^2}\to\frac nN\sum_{i\ \text{detected}}R(x_i)+\sum_{i\ \text{lost}}\frac{\theta_i^2}{\|G\|^2}\ <\ \frac{k(m+n)}N+\sum_{i\ \text{lost}}\frac{\theta_i^2}{\|G\|^2},
 \]
@@ -120,7 +120,7 @@ For a quadratic, $f(W-\eta U)-f(W)=-\eta\ip{G}{U}+\frac{\eta^2}2\ip{U}{HU}$. Tak
 \E\ip{\Gh}{H\Gh}&=\Big(1-\frac1N\Big)\ip{G}{HG}+\frac1N\E\big[\ip{G}{E}^2\ip{E}{HE}\big]\\
 &=\Big(1+\frac1N\Big)\ip{G}{HG}+\frac1N\Big(\tr(H)\|G\|^2+\frac2r\tr(H\mathcal K_G)\Big).
 \end{align*}
-The second equality is Lemma~\ref{lem:fourth}, applied to $\ip{E}{HE}=\sum_a\ip{E}{Q_a}\ip{E}{HQ_a}$ for an orthonormal basis $(Q_a)$. Dividing by $\ip{G}{HG}$ gives the claim with
+The second equality is Lemma~\ref{lem:fourth}, applied to $\ip{E}{HE}=\sum_a\ip{E}{Q_a}\ip{E}{HQ_a}$ for an orthonormal basis $(Q_a)$. Dividing by $\ip{G}{HG}$ gives $\Delta(G)/\Delta(\Gh)=1+(1+T+2S/r)/N$, which is Proposition~\ref{prop:ceiling} for dense probes ($1/r=0$) and its rank-one version for $r=1$, with
 \[
 S=\frac{\tr(H\mathcal K_G)}{\ip{G}{HG}},\qquad0\le S\le\frac{3\|G\|_{\op}^2}{\|G\|^2}\,T\le3T,
 \]
@@ -130,7 +130,7 @@ The identity for dense probes also appears in our notes~[N]; [14] gives a bound 
 
 \textbf{The rank term.} $S$ is the curvature along the directions that share their row space or their column space with $G$. For $H=hI$, $S=m+n+1$ by Lemma~\ref{lem:fourth}, far below $T=d$. In the network of Appendix~\ref{app:exp} (all weight matrices are probed together, and the term is summed over them), $2S/T$ is $0.20$ at initialization and $0.08$ and $0.07$ later, so there the dense formula is accurate within $7$ to $20\%$. We checked the identity by Monte Carlo on a small quadratic (a random $H\succeq0$; $r=1,2,8$ and dense: within $0.2\%$; \texttt{check\_descent\_formulas.py}).
 
-\textbf{Example: a smaller error can give a worse step, also without bias.} Take a $2\times2$ matrix with $G=e_1e_1^\top$, $N=32$, and $H=\mathrm{diag}(1,1,1,100)$ in the coordinates $(W_{11},W_{12},W_{21},W_{22})$. Compare $\Gh$ with the control variate $U_{\mathrm{cv}}=v+\frac1N\sum_j\ip{E_j}{G-v}E_j$ of SVRG type~[L, Lecture 11], where $v=G-\frac12e_2e_2^\top$ is the exact gradient at the snapshot $W-\frac1{200}e_2e_2^\top$. Both are unbiased, and $U_{\mathrm{cv}}-G$ is the noise of an ES estimate of $G-v$. By Lemma~\ref{lem:fourth}, for probes of rank $r$,
+\textbf{Example: a smaller error can give a worse step, also without bias.} Take a $2\times2$ matrix with $G=e_1e_1^\top$, $N=32$, and $H=\mathrm{diag}(1,1,1,100)$ in the coordinates $(W_{11},W_{12},W_{21},W_{22})$. Compare $\Gh$ with the control variate $U_{\mathrm{cv}}=v+\frac1N\sum_j\ip{E_j}{G-v}E_j$ of SVRG type~[L, Lecture 11], where $v=G-\frac12e_2e_2^\top$ is the exact gradient at the snapshot $W-\frac1{200}e_2e_2^\top$. Both are unbiased, and $U_{\mathrm{cv}}-G$ is the noise of a ZO estimate of $G-v$. By Lemma~\ref{lem:fourth}, for probes of rank $r$,
 \[
 \E\|\Gh-G\|^2=\frac{5+10/r}{32},\qquad\E\|U_{\mathrm{cv}}-G\|^2=\frac{5+10/r}{128},\]
 and
@@ -141,14 +141,14 @@ The control variate always has a four times smaller error. But with rank-one pro
 
 \section{Algorithm 1 in detail}\label{app:alg}
 \par\smallskip\noindent\hfil\fbox{\begin{minipage}{0.965\textwidth}\small
-\textbf{Algorithm 1: empirical Bayes shrinkage of the ES estimate.} \emph{Input:} probes $E_j\in\R^{m\times n}$ ($m\le n$, $\beta=m/n$) and slopes $y_j$, $j\le N$. \emph{Cost:} one SVD, no loss evaluation.
+\textbf{Algorithm 1: shrinkage of the ZO estimate (one nuclear-norm-type step).} \emph{Input:} probes $E_j\in\R^{m\times n}$ ($m\le n$, $\beta=m/n$) and slopes $y_j$, $j\le N$. \emph{Cost:} one SVD, no loss evaluation.
 \begin{enumerate}[leftmargin=1.7em,itemsep=0pt]
 \item $\hat\nu^2=\frac1{N^2}\sum_jy_j^2$, $\Gh=\frac1N\sum_jy_jE_j$ with SVD $\sum_i\hat\theta_i\hat u_i\hat v_i^\top$, and $\hat n=\frac1{N^2}\sum_jy_j^2\|E_j\|^2$.
 \item Empirical null ($\hat c=1$ for dense probes): draw random signs $\epsilon_j=\pm1$; $\hat c=\max\{1,\|\frac1N\sum_j\epsilon_jy_jE_j\|_{\op}/\hat\nu(\sqrt m+\sqrt n)\}$.
 \item Spectral step: with $\tau=\hat c\,\hat\nu\sqrt n$, replace each $\hat\theta_i$ by $\tau\varphi(\hat\theta_i/\tau)$, where $\varphi(t)=\frac1t\sqrt{(t^2-\beta-1)^2-4\beta}$ if $t>1+\sqrt\beta$, else $0$. Let $k$ be the number of nonzero values.
-\item Bulk step: multiply the other $m-k$ singular values by the James--Stein weight $\hat w=\big(1-\hat n\,\frac{m-k}{m}\big/\sum_{i>k}\hat\theta_i^2\big)_+$.
+\item Bulk step: multiply the other $m-k$ singular values by the data-driven ridge (James--Stein) weight $\hat w=\big(1-\hat n\,\frac{m-k}{m}\big/\sum_{i>k}\hat\theta_i^2\big)_+$.
 \end{enumerate}
-Special cases: without step 4 it is \emph{singular-value shrinkage} (the optimal shrinker of~[4] with an empirical null); if $k=0$, step 4 alone is James--Stein shrinkage of the whole matrix.
+Special cases: without step 4 it is \emph{one-step shrinkage} (the optimal shrinker of~[4] with a measured threshold); if $k=0$, step 4 alone is ridge with a data-driven weight (James--Stein shrinkage) of the whole matrix.
 \end{minipage}}\par\smallskip
 
 \textbf{Notes.} (i) $\hat n$ estimates the noise energy $\E\|\Gh-G\|^2$ from the $N$ summands, without a model of the probes; it is unbiased up to $\|G\|^2/N$. (ii) $\varphi$ is the optimal shrinker of~[4] for white noise: it estimates the strength $x$ of a direction from its singular value $t$ by inverting $t^2=(x+1/x)(x+\beta/x)$, and returns $x\,c(x)\tilde c(x)$, where $c^2,\tilde c^2$ are the squared cosines of Appendix~\ref{app:proofs}. (iii) In step 2 we use $1.1$ times the largest ratio over three sign draws (one draw during training); for dense probes the sign-flip ratio stays within $4\%$ of the true one at every $N$ in Figure~\ref{fig:risk}. (iv) Step 4 assumes that white noise spreads evenly over the $m$ singular directions, so the $m-k$ undetected ones carry the share $(m-k)/m$ of $\hat n$. (v) The spectral step's threshold $1+\sqrt\beta$ is the noise edge $\nu(\sqrt m+\sqrt n)$ divided by $\nu\sqrt n$. (vi) With rank-one probes the SVD does not need $\Gh$ itself: a product $\Gh v=\frac1N\sum_jy_j(b_j^\top v)a_j$ costs $O(N(m+n))$, so a truncated SVD costs about as much as forming the probes, far less than the $2N$ forward passes.
@@ -156,13 +156,19 @@ Special cases: without step 4 it is \emph{singular-value shrinkage} (the optimal
 \section{Experiments: details and further results}\label{app:exp}
 \textbf{Code.} All experiments use \texttt{numpy} only (and \texttt{scikit-learn} for the data) and fixed seeds. Each script in \texttt{code/} writes a results file; \texttt{figs.py} and \texttt{tables.py} then produce every figure and every table. \texttt{shrink.py} contains Algorithm~1 (all four steps, and its two special cases), the noise-energy estimate and the formula of Theorem~\ref{thm:risk}.
 
-\textbf{Figure~\ref{fig:idea} (\texttt{exp\_illustration.py}).} $G=\sum_{i\le2}\theta_iu_iv_i^\top$ is $400\times400$ with smooth singular vectors (orthonormalized sinusoids) and $\theta_1^2:\theta_2^2=0.70:0.30$. With $N=16000$ rank-one probes the relative error is $9.85$ for the ES estimate and $0.19$ after singular-value shrinkage ($\hat c=1.22$). With dense probes it is $9.84$ and $0.10$; Theorem~\ref{thm:risk} gives $0.097$.
+\textbf{Figure~\ref{fig:idea} (\texttt{exp\_illustration.py}).} $G=\sum_{i\le2}\theta_iu_iv_i^\top$ is $400\times400$ with smooth singular vectors (orthonormalized sinusoids) and $\theta_1^2:\theta_2^2=0.70:0.30$. With $N=16000$ rank-one probes the relative error is $9.85$ for the ZO estimate and $0.19$ after one-step shrinkage ($\hat c=1.22$). With dense probes it is $9.84$ and $0.10$; Theorem~\ref{thm:risk} gives $0.097$.
 
-\textbf{Figure~\ref{fig:risk} and Table~\ref{tab:flip} (\texttt{exp\_risk.py}).} $G=U\,\mathrm{diag}(s)V^\top$ with Haar factors and $s\propto(1,0.6,0.35)$, so $N_i^\star=145$, $403$, $1186$ and $s(m+n-s)=591$. Table~\ref{tab:flip} shows that the empirical null is necessary for low-rank probes and costs little for dense ones.
+\textbf{Figure~\ref{fig:risk}a, Table~\ref{tab:flip} and Figure~\ref{fig:probes} (\texttt{exp\_risk.py}).} $G=U\,\mathrm{diag}(\theta)V^\top$ with random orthonormal factors and $\theta\propto(1,0.6,0.35)$, so $N_i^\star=145$, $403$, $1186$ and $s(m+n-s)=591$. Table~\ref{tab:flip} shows that the measured threshold (empirical null) is necessary for low-rank probes and costs little for dense ones. Figure~\ref{fig:probes} shows one-step shrinkage with the measured threshold for three kinds of probes, and why the theoretical edge fails for low-rank probes: their noise has a larger top singular value.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_probes.pdf}
+\caption{Setting of Figure~\ref{fig:risk}a, 20 draws. (a) One-step shrinkage with the measured threshold, for dense, rank-4 and rank-1 probes: rank-one probes need $2$--$2.5$ times more probes for the same error. (b) Top singular value of the noise $\Gh-G$ over the white-noise edge $\nu(\sqrt m+\sqrt n)$.}\label{fig:probes}
+\end{figure}
 
 \begin{table}[H]
 \centering\small
-\caption{Relative error of singular-value shrinkage with the theoretical edge and with the empirical null (setting of Figure~\ref{fig:risk}). Values above 1 are worse than the zero estimate.}\label{tab:flip}
+\caption{Relative error of one-step shrinkage with the theoretical edge and with the measured edge (empirical null; setting of Figure~\ref{fig:risk}a). Values above 1 are worse than the zero estimate.}\label{tab:flip}
 \begin{tabular}{lcccccc}
 \toprule
 $N$ & 60 & 160 & 400 & 1000 & 2500 & 10000\\
@@ -172,7 +178,21 @@ $N$ & 60 & 160 & 400 & 1000 & 2500 & 10000\\
 \end{tabular}
 \end{table}
 
-\textbf{Singular-value shrinkage against recovery (\texttt{exp\_recovery.py}).} $G$ is $200\times200$ with singular values $(3,2,1)$, so $s(m+n-s)=1191$ and $N_i^\star=311$, $700$, $2800$. ``Recovery [3]'' is normalized iterative hard thresholding with the true rank $3$: $X\leftarrow T_3(X+\eta D)$ with $D=\frac1N\sum_j(y_j-\ip{E_j}{X})E_j$ and the step size rule of~[15], at most 100 iterations, on the same probes and slopes as singular-value shrinkage.
+\textbf{Figure~\ref{fig:risk}b,\,c and Table~\ref{tab:pen} (\texttt{exp\_penalties.py}).} The same family of $G$, rank-one probes, median of 10 draws per $N$. All methods use the same probes and slopes, and their levels are set from the data. Ridge uses the weight $(1-\hat n/\|\Gh\|^2)_+$, with the noise energy $\hat n$ of Algorithm~1. Lasso soft-thresholds the entries of $\Gh$ at $\sqrt{\hat n/d}\,\sqrt{2\log d}$, the standard level above which pure noise rarely rises. The soft nuclear-norm step thresholds the singular values at the measured edge $\hat c\,\hat\nu(\sqrt m+\sqrt n)$, and ours is the spectral step of Algorithm~1. The full solve runs FISTA with backtracking~[27] on \eqref{eq:pls} with the nuclear norm, from $X=0$, with $\lambda$ first equal to the measured edge and then lowered in 8 stages to $10^{-3}$ of it (warm starts, at most 40 iterations per stage); its end point nearly interpolates the data. ``Best $\lambda$'' is the best of the 8 stages, chosen with knowledge of $G$, so it is an optimistic benchmark.
+
+\begin{table}[H]
+\centering\small
+\caption{Relative error of one proximal step for each penalty and of the full nuclear-norm solve (setting of Figure~\ref{fig:risk}b,\,c; median of 10 draws). The first row gives $N$ in units of the $s(m+n-s)=591$ free parameters.}\label{tab:pen}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccc}
+\toprule
+$N$ & 250 & 640 & 1000 & 1600 & 2500 & 4000 & 10000\\
+\tabin{tab_pen}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{One-step shrinkage against recovery with a known rank (\texttt{exp\_recovery.py}).} $G$ is $200\times200$ with singular values $(3,2,1)$, so $s(m+n-s)=1191$ and $N_i^\star=311$, $700$, $2800$. ``Recovery [3]'' is normalized iterative hard thresholding with the true rank $3$: $X\leftarrow T_3(X+\eta D)$ with $D=\frac1N\sum_j(y_j-\ip{E_j}{X})E_j$ and the step size rule of~[15], at most 100 iterations, on the same probes and slopes as one-step shrinkage.
 
 \begin{table}[H]
 \centering\small
@@ -204,7 +224,7 @@ $N$ & 500 & 1000 & 2000 & 4000 & 8000\\
 
 \begin{table}[H]
 \centering\small
-\caption{Relative error of the regression \eqref{eq:es} on the hidden $512\times512$ matrix (mean of 3 draws, rank-one probes). The measured ES error is within $11\%$ of $(d+1)/N$ in all states. The oracle projects on the best number $k$ (in brackets) of true singular directions. ``Directions kept'': by the spectral step.}\label{tab:realerr}
+\caption{Relative error of the regression \eqref{eq:es} on the hidden $512\times512$ matrix (mean of 3 draws, rank-one probes). The measured error of the ZO estimate is within $11\%$ of $(d+1)/N$ in all states. The oracle projects on the best number $k$ (in brackets) of true singular directions. ``Directions kept'': by the spectral step.}\label{tab:realerr}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lccccc}
 \toprule
@@ -214,13 +234,27 @@ $N$ & 1024 & 4096 & 16384 & 65536 & 262144\\
 \bottomrule
 \end{tabular}
 \end{table}
-The bulk step adds almost nothing here: the energy outside the detected directions is too small for its James--Stein weight (at most $0.017$). Once directions are detected, the spectral step is within $10$ to $30\%$ of Theorem~\ref{thm:risk} for dense probes, as in Figure~\ref{fig:risk}b.
+The bulk step adds almost nothing here: the energy outside the detected directions is too small for its ridge weight (at most $0.017$). Once directions are detected, the spectral step is within $10$ to $30\%$ of Theorem~\ref{thm:risk} for dense probes, as for the synthetic $G$ (Figure~\ref{fig:probes}a).
 
-\textbf{Quadratics (\texttt{exp\_descent.py}, \texttt{exp\_eb\_descent.py}).} $f(W)=\frac12\ip{W-W^\star}{P(W-W^\star)Q}$ with diagonal $P,Q$, so $H=P\otimes Q$; $W^\star$ is $200\times200$ with singular values $(3,2,1)$; $W_0=0$; $N=4000$ rank-one probes per step; exact slopes. \emph{Isotropic case:} $P=Q=I$. \emph{Decaying case:} $P=Q=\mathrm{diag}(1,\frac12,\dots,\frac1{200})$, so the eigenvalues of $H$ are $1/(ij)$. Step sizes are chosen from grids of powers of two by the final loss; curves are means of 2 runs. In the isotropic case the numbers of steps to reach $10^{-2}$ of the initial loss are: exact gradient 1, recovery [3] 1, ES 50, Algorithm~1 32, singular-value shrinkage 37 (but it stalls at $4.5\cdot10^{-3}$); to reach $10^{-4}$: ES 99, Algorithm~1 81. The learned bulk weight (mean of the 2 runs) is $0$ at step 0, $0.056$ at step 5, $0.088$ at step 20 and $0.081$ at step 60, close to $1/\kappa=N/(N+d)=0.091$, the James--Stein weight of a bulk that carries the whole gradient. Fixing the weight at $1/\kappa$ from the start needs 39 and 89 steps. Table~\ref{tab:stall} shows the stall of singular-value shrinkage, and Figure~\ref{fig:decaying} the decaying case.
+\textbf{Penalties on the real gradient (\texttt{exp\_penalties.py}, part B).} The state after 100 steps, one draw per $N$, the same methods and levels as in Table~\ref{tab:pen}, exact slopes.
 
 \begin{table}[H]
 \centering\small
-\caption{Singular-value shrinkage with step size 1 in the isotropic case, one run. The share of the top direction is $\theta_1^2/\|G\|^2$ for the current gradient $G=W_t-W^\star$. A direction is detected only if its share exceeds $\hat c^2\sqrt{mn}/N\approx0.075$.}\label{tab:stall}
+\caption{Relative error on the hidden $512\times512$ matrix after 100 steps (one draw per $N$, rank-one probes, exact slopes). The full solve uses $\lambda\to0$; its rank is the rank of its end point.}\label{tab:penreal}
+\begin{tabular}{lccc}
+\toprule
+$N$ & 4096 & 16384 & 65536\\
+\midrule
+\tabin{tab_pen_real}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Quadratics (\texttt{exp\_descent.py}, \texttt{exp\_eb\_descent.py}).} $f(W)=\frac12\ip{W-W^\star}{P(W-W^\star)Q}$ with diagonal $P,Q$, so $H=P\otimes Q$; $W^\star$ is $200\times200$ with singular values $(3,2,1)$; $W_0=0$; $N=4000$ rank-one probes per step; exact slopes. \emph{Isotropic case:} $P=Q=I$. \emph{Decaying case:} $P=Q=\mathrm{diag}(1,\frac12,\dots,\frac1{200})$, so the eigenvalues of $H$ are $1/(ij)$. Step sizes are chosen from grids of powers of two by the final loss; curves are means of 2 runs. In the isotropic case the numbers of steps to reach $10^{-2}$ of the initial loss are: exact gradient 1, recovery [3] 1, ZO estimate 50, Algorithm~1 32, one-step shrinkage 37 (but it stalls at $4.5\cdot10^{-3}$); to reach $10^{-4}$: ZO estimate 99, Algorithm~1 81. The learned bulk weight (mean of the 2 runs) is $0$ at step 0, $0.056$ at step 5, $0.088$ at step 20 and $0.081$ at step 60, close to $1/\kappa=N/(N+d)=0.091$, the James--Stein weight of a bulk that carries the whole gradient. Fixing the weight at $1/\kappa$ from the start needs 39 and 89 steps. Table~\ref{tab:stall} shows the stall of one-step shrinkage, and Figure~\ref{fig:decaying} the decaying case.
+
+\begin{table}[H]
+\centering\small
+\caption{One-step shrinkage with step size 1 in the isotropic case, one run. The share of the top direction is $\theta_1^2/\|G\|^2$ for the current gradient $G=W_t-W^\star$. A direction is detected only if its share exceeds $\hat c^2\sqrt{mn}/N\approx0.075$.}\label{tab:stall}
 \begin{tabular}{lcccccccc}
 \toprule
 step & 0 & 1 & 2 & 3 & 4 & 6 & 8 & 10\\
@@ -236,7 +270,7 @@ step & 0 & 1 & 2 & 3 & 4 & 6 & 8 & 10\\
 \caption{Decaying case: $T=210$, $N=4000$ rank-one probes per step. Proposition~\ref{prop:ceiling} gives the factor $1.05$, and all methods are close to the exact gradient.}\label{fig:decaying}
 \end{figure}
 
-\begin{sloppypar}\textbf{Network training} (\texttt{exp\_nn\_wide.py}, \texttt{exp\_nn\_curvature.py}, \texttt{exp\_nn\_eb\_train.py}, \texttt{exp\_nn\_eb\_smallN.py}). Tanh network $64$--$512$--$512$--$10$ without biases, Gaussian initialization, cross-entropy on a fixed batch of 256 standardized \texttt{digits} images, $d=300{,}032$ parameters in three weight matrices. As in EGGROLL, one probe perturbs all three matrices (each with its own rank-one matrix) and gives one slope; we use the exact slopes, the limit $\sigma\to0$ of \eqref{eq:es}. In a smaller network, finite differences with $\sigma=10^{-3}$ differ from the exact slopes by $0.015\%$ in relative norm, by $1.3\%$ for $\sigma=10^{-2}$ and by $60\%$ for $\sigma=0.1$ (\texttt{check\_fd.py}). Each method is applied to each matrix separately; ``James--Stein per matrix'' is step 4 of Algorithm~1 with nothing detected. Since the matrices share the slopes, the noise in each of them has variance $\|g\|^2/N$, where $\|g\|^2$ is the squared norm of the gradient of the whole network; so $N_1^\star$ of a matrix uses $\|g\|^2$ in place of $\|G\|^2$ (Table~\ref{tab:curv}), and $T$ is computed for the whole network.\end{sloppypar}
+\begin{sloppypar}\textbf{Network training} (\texttt{exp\_nn\_wide.py}, \texttt{exp\_nn\_curvature.py}, \texttt{exp\_nn\_eb\_train.py}, \texttt{exp\_nn\_eb\_smallN.py}). Tanh network $64$--$512$--$512$--$10$ without biases, Gaussian initialization, cross-entropy on a fixed batch of 256 standardized \texttt{digits} images, $D=300{,}032$ parameters in three weight matrices. As in EGGROLL, one probe perturbs all three matrices (each with its own rank-one matrix) and gives one slope; we use the exact slopes, the limit $\sigma\to0$ of \eqref{eq:es}. In a smaller network, finite differences with $\sigma=10^{-3}$ differ from the exact slopes by $0.015\%$ in relative norm, by $1.3\%$ for $\sigma=10^{-2}$ and by $60\%$ for $\sigma=0.1$ (\texttt{check\_fd.py}). Each method is applied to each matrix separately; ``James--Stein per matrix'' is step 4 of Algorithm~1 with nothing detected. Since the matrices share the slopes, the noise in each of them has variance $\|g\|^2/N$, where $\|g\|^2$ is the squared norm of the gradient of the whole network; so $N_1^\star$ of a matrix uses $\|g\|^2$ in place of $\|G\|^2$ (Table~\ref{tab:curv}), and $T$ is computed for the whole network.\end{sloppypar}
 
 \begin{table}[H]
 \centering\small
@@ -262,9 +296,9 @@ method & $\eta=0.3$ & $0.6$ & $1.2$ & $2.4$ & $4.8$ & $9.6$ & $19.2$\\
 \bottomrule
 \end{tabular}
 \end{table}
-Three observations. (i) At their best \emph{stable} step size, ES reaches $0.0038$ and the exact gradient $0.0047$ ($\eta=1.2$), James--Stein per matrix $0.0062$ ($\eta=4.8$), Algorithm~1 $0.030$ and singular-value shrinkage $0.032$ ($\eta=1.2$). The shrinkage methods shrink the update, so they tolerate larger step sizes, but this does not make up for their bias. Here $N=16384\gg T$, so by Proposition~\ref{prop:ceiling} even a perfect estimate could gain at most $4\%$ per step. (ii) With larger step sizes every method shows a loss spike, up to $10^2$--$10^3$, followed by a very low loss: after 50 steps $1.1\cdot10^{-6}$ for the exact gradient ($\eta=9.6$), $2.9\cdot10^{-7}$ for ES ($\eta=4.8$) and $1.2\cdot10^{-7}$ for James--Stein per matrix ($\eta=19.2$). This catapult-like behaviour lies outside our quadratic analysis and does not separate the methods. (iii) The largest stable step size of ES is $1.2$ for $N=16384$ (as for the exact gradient), $0.6$ for $N=4096$ and $1024$, $0.3$ for $N=256$ and $0.15$ for $N=64$. Relative to the exact gradient this is close to the factor $1+(1+T)/N$ of Proposition~\ref{prop:ceiling} with $T\approx580$ (about $1.1$, $1.6$, $3.3$ and $10$; our grid has factor-2 resolution), and far smaller than the worst-case factor $1+(d+1)/N$ (from $74$ to $4700$) of Lemma (ED) when the noise is charged through $L$.
+Three observations. (i) At their best \emph{stable} step size, the ZO estimate reaches $0.0038$ and the exact gradient $0.0047$ ($\eta=1.2$), James--Stein per matrix $0.0062$ ($\eta=4.8$), Algorithm~1 $0.030$ and one-step shrinkage $0.032$ ($\eta=1.2$). The shrinkage methods shrink the update, so they tolerate larger step sizes, but this does not make up for their bias. Here $N=16384\gg T$, so by Proposition~\ref{prop:ceiling} even a perfect estimate could gain at most $4\%$ per step. (ii) With larger step sizes every method shows a loss spike, up to $10^2$--$10^3$, followed by a very low loss: after 50 steps $1.1\cdot10^{-6}$ for the exact gradient ($\eta=9.6$), $2.9\cdot10^{-7}$ for the ZO estimate ($\eta=4.8$) and $1.2\cdot10^{-7}$ for James--Stein per matrix ($\eta=19.2$). This catapult-like behaviour lies outside our quadratic analysis and does not separate the methods. (iii) The largest stable step size of the ZO estimate is $1.2$ for $N=16384$ (as for the exact gradient), $0.6$ for $N=4096$ and $1024$, $0.3$ for $N=256$ and $0.15$ for $N=64$. Relative to the exact gradient this is close to the factor $1+(1+T)/N$ of Proposition~\ref{prop:ceiling} with $T\approx580$ (about $1.1$, $1.6$, $3.3$ and $10$; our grid has factor-2 resolution), and far smaller than the worst-case factor $1+(D+1)/N$ (from $74$ to $4700$) of Lemma (ED) when the noise is charged through $L$.
 
-\textbf{Inside the window.} The same training with $N=64$ and $256$ probes per step ($N\lesssim T$), 3 seeds (different probes, same initialization). Singular-value shrinkage detects nothing at these $N$ (all $N_1^\star\ge457$), so Algorithm~1 equals James--Stein per matrix. Its weights are known only up to a large relative error at these $N$, and the step size undoes any common factor, so here they act mostly as noise; ES is better (Table~\ref{tab:smallN}).
+\textbf{Inside the window.} The same training with $N=64$ and $256$ probes per step ($N\lesssim T$), 3 seeds (different probes, same initialization). One-step shrinkage detects nothing at these $N$ (all $N_1^\star\ge457$), so Algorithm~1 equals James--Stein per matrix. Its weights are known only up to a large relative error at these $N$, and the step size undoes any common factor, so here they act mostly as noise; the ZO estimate is better (Table~\ref{tab:smallN}).
 
 \begin{table}[H]
 \centering\small

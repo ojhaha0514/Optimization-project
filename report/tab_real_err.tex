@@ -1,21 +1,21 @@
-plain ES, $(d+1)/N$ & 256 & 64.0 & 16.0 & 4.00 & 1.00\\
+ZO estimate, $(d+1)/N$ & 256 & 64.0 & 16.0 & 4.00 & 1.00\\
 \midrule
 \multicolumn{6}{l}{\emph{initialization}}\\
-\quad singular-value shrinkage & 1.00 & 0.95 & 0.54 & 0.17 & 0.044\\
+\quad one-step shrinkage & 1.00 & 0.95 & 0.54 & 0.17 & 0.044\\
 \quad Algorithm 1 & 1.00 & 0.94 & 0.54 & 0.17 & 0.044\\
 \quad Theorem~\ref{thm:risk} (dense probes) & 1.00 & 0.84 & 0.41 & 0.13 & 0.038\\
 \quad oracle (best $k$) & 0.016 (10) & 0.0064 (12) & 0.0023 (22) & $8.1\cdot10^{-4}$ (34) & $2.0\cdot10^{-4}$ (50)\\
 \quad directions kept & 0.0 & 0.7 & 4.3 & 8.3 & 9.0\\
 \midrule
 \multicolumn{6}{l}{\emph{after 10 steps}}\\
-\quad singular-value shrinkage & 1.00 & 0.99 & 0.60 & 0.22 & 0.082\\
+\quad one-step shrinkage & 1.00 & 0.99 & 0.60 & 0.22 & 0.082\\
 \quad Algorithm 1 & 1.00 & 0.98 & 0.60 & 0.22 & 0.082\\
 \quad Theorem~\ref{thm:risk} (dense probes) & 1.00 & 0.89 & 0.49 & 0.19 & 0.072\\
 \quad oracle (best $k$) & 0.050 (24) & 0.011 (27) & 0.0034 (37) & 0.0012 (56) & $3.8\cdot10^{-4}$ (79)\\
 \quad directions kept & 0.0 & 0.3 & 4.7 & 9.7 & 13.0\\
 \midrule
 \multicolumn{6}{l}{\emph{after 100 steps}}\\
-\quad singular-value shrinkage & 1.00 & 1.00 & 0.67 & 0.25 & 0.099\\
+\quad one-step shrinkage & 1.00 & 1.00 & 0.67 & 0.25 & 0.099\\
 \quad Algorithm 1 & 1.00 & 0.99 & 0.67 & 0.25 & 0.099\\
 \quad Theorem~\ref{thm:risk} (dense probes) & 1.00 & 0.95 & 0.55 & 0.22 & 0.087\\
 \quad oracle (best $k$) & 0.039 (29) & 0.010 (41) & 0.0036 (57) & 0.0012 (64) & $4.0\cdot10^{-4}$ (94)\\

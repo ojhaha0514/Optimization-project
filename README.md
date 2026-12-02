@@ -1,9 +1,10 @@
 # Optimization-project
 
 Final project (Optimization for Data Science, Autumn 2026):
-**Low-rank empirical Bayes shrinkage of EGGROLL gradients** — the ES estimate is the least-squares solution of
-the regression y_j = <E_j, G>; a low-rank prior learned from the same loss values cuts its relative error from d/N
-to about s(m+n)/N (oracle with known singular vectors: (s+1)/N), but speeds up training only in a narrow window.
+**Zeroth-order gradient estimation as low-rank matrix regression** — the zeroth-order (ZO) estimate of EGGROLL
+is the least-squares solution of the regression y_j = <E_j, G>. Ridge only rescales it; lasso does not help; one
+nuclear-norm shrinkage step cuts the relative error from d/N to about s(m+n)/N (oracle: (s+1)/N), and the full
+nuclear-norm solve does better when the slopes are exact. A better estimate speeds up training only in a narrow window.
 
 - `report/report.pdf` — the final report (main text, references, appendix). Source: `report/report.tex`, `report/appendix.tex`.
   Main text: 5 pages (references not counted); details of the algorithm, proofs and experiments are in the appendix.
@@ -13,11 +14,12 @@ to about s(m+n)/N (oracle with known singular vectors: (s+1)/N), but speeds up t
 
 ## Method
 
-`code/shrink.py` holds Algorithm 1 (empirical Bayes shrinkage of the ES estimate): the ES estimate, the noise level,
+`code/shrink.py` holds Algorithm 1 (one nuclear-norm-type shrinkage step of the ZO estimate): the ZO estimate, the noise level,
 the empirical null by sign flips, the spectral step (optimal singular-value shrinkage) and the bulk step
-(James–Stein weight). Its special cases are singular-value shrinkage (no bulk step) and James–Stein shrinkage of
-the whole matrix (no spectral step). It also has the error formula of Theorem 3 and the recovery algorithm of
-Allen et al. used for comparison.
+(data-driven ridge / James–Stein weight). Its special cases are one-step shrinkage (no bulk step) and ridge with a
+data-driven weight (no spectral step). It also has the error formula of Theorem 3 and the recovery algorithm of
+Allen et al. used for comparison. `code/exp_penalties.py` compares one proximal step of ridge, lasso and the nuclear
+norm with the full nuclear-norm solve (FISTA).
 
 ## Reproduce
 
@@ -26,17 +28,18 @@ Each script writes a `results_*` file; `figs.py` and `tables.py` then build ever
 ```
 cd code
 python3 exp_illustration.py        # Figure 1                                  (~1 min)
-python3 exp_risk.py                # Figure 2, Table 2                         (~10 min)
-python3 exp_recovery.py            # Table 3: singular-value shrinkage vs [3]  (~5 min)
-python3 exp_real_gradient.py       # Figure 3a-b, Tables 4-5: a real gradient  (~3 min)
-python3 exp_descent.py             # Figure 3c, Figure 4, Table 6              (~15 min)
+python3 exp_risk.py                # Figure 2a, Figure 4, Table 2              (~10 min)
+python3 exp_penalties.py           # Figure 2b-c, Tables 3 and 7: ridge, lasso, nuclear norm, full solve (~25 min)
+python3 exp_recovery.py            # Table 4: one-step shrinkage vs recovery [3] (~5 min)
+python3 exp_real_gradient.py       # Figure 3a-b, Tables 5-6: a real gradient  (~3 min)
+python3 exp_descent.py             # Figure 3c, Figure 5, Table 8              (~15 min)
 python3 exp_eb_descent.py          # Algorithm 1 on the quadratics             (~3 min)
-python3 exp_nn_wide.py             # thresholds N* of the network (Table 7)    (~5 min)
-python3 exp_nn_curvature.py        # Table 7                                   (~1 min)
-python3 exp_nn_wide_train.py       # Table 8: exact gradient, ES, singular-value shrinkage (~1 h)
-python3 exp_nn_wide_train_more.py  # Table 8: exact gradient and ES at large step sizes
-python3 exp_nn_eb_train.py         # Table 8: James–Stein per matrix and Algorithm 1 (~10 min)
-python3 exp_nn_eb_smallN.py        # Table 9: training inside the window (N = 64, 256), 3 seeds
+python3 exp_nn_wide.py             # thresholds N* of the network (Table 9)    (~5 min)
+python3 exp_nn_curvature.py        # Table 9                                   (~1 min)
+python3 exp_nn_wide_train.py       # Table 10: exact gradient, ZO estimate, one-step shrinkage (~1 h)
+python3 exp_nn_wide_train_more.py  # Table 10: exact gradient and ZO estimate at large step sizes
+python3 exp_nn_eb_train.py         # Table 10: James–Stein per matrix and Algorithm 1 (~10 min)
+python3 exp_nn_eb_smallN.py        # Table 11: training inside the window (N = 64, 256), 3 seeds
 python3 exp_nn.py                  # smaller network, true finite differences
 python3 check_fd.py                # finite differences vs exact slopes
 python3 check_descent_formulas.py  # Monte Carlo checks of Appendix A (prints only)
