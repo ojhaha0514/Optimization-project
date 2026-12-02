@@ -1,6 +1,7 @@
 """Write the bodies of the appendix tables (report/tab_*.tex) from the results files.
 Names: 'singular-value shrinkage' = spectral step of Algorithm 1 (optimal shrinker [4] + empirical null);
-'block James-Stein' = one James-Stein weight per layer (Proposition 3); 'Algorithm 1' = both steps."""
+'James-Stein per matrix' = one James-Stein weight for each weight matrix of the network (step 4 of Algorithm 1
+with nothing detected); 'Algorithm 1' = both steps; 'oracle' = projection on the true singular vectors."""
 import json, numpy as np
 
 
@@ -54,28 +55,34 @@ t = json.load(open("results_descent.json"))["trace"]; sel = [0, 1, 2, 3, 4, 6, 8
 write("stall", [["loss"] + ["%.2f" % t[i]["loss"] for i in sel], ["share of the top direction"] + ["%.2f" % t[i]["top_share"] for i in sel],
                 ["directions kept"] + ["%d" % t[i]["kept"] for i in sel], ["relative error of the estimate"] + ["%.2f" % t[i]["error"] for i in sel]])
 
-# Table: per-layer errors in the network (ES / singular-value shrinkage / Theorem 4)
-w = json.load(open("results_nn_wide.json")); s = w["states"]["gd100"]
-write("nn", [["%d ($%d\\times%d$)" % (l + 1, *L["shape"]), "%.0f" % L["Nstar"]] +
-             ["%s / %.2f / %.2f" % (f(L["es"][k]), L["shrink"][k], L["pred"][k]) for k in range(len(w["Ns"]))] for l, L in enumerate(s["layers"])])
+# Tables: a real gradient (hidden 512x512 matrix of the network), spectrum and regression errors
+g = json.load(open("results_real_gradient.json")); NS = g["Ns"]; sel = [NS.index(N) for N in (1024, 4096, 16384, 65536, 262144)]
+states = [("init", "initialization"), ("gd10", "after 10 steps"), ("gd100", "after 100 steps")]
+rows = []
+for k, lab in states:
+    M = g[k]["matrices"][1]
+    rows.append([lab, "%.3f" % g[k]["loss"]] + ["%.2f" % M["share_top"][str(q)] for q in (1, 5, 10, 20)] +
+                ["%d / %d" % (M["rank90"], M["rank99"]), "%.1f" % M["stable_rank"], "%.0f" % g[k]["Nstar"][0]])
+write("real_spec", rows)
+rows = [["plain ES, $(d+1)/N$"] + [f(g["init"]["es_theory"][i]) for i in sel], []]
+for k, lab in states:
+    x = g[k]
+    rows += [["\\multicolumn{6}{l}{\\emph{%s}}" % lab], ["\\quad singular-value shrinkage"] + [f(x["svs"][i]) for i in sel],
+             ["\\quad Algorithm 1"] + [f(x["alg1"][i]) for i in sel],
+             ["\\quad Theorem~\\ref{thm:risk} (dense probes)"] + [f(x["pred"][i]) for i in sel],
+             ["\\quad oracle (best $k$)"] + ["%s (%.0f)" % (f(x["oracle"][i]), x["oracle_k"][i]) for i in sel],
+             ["\\quad directions kept"] + ["%.1f" % x["kept"][i] for i in sel]]
+    if k != "gd100":
+        rows.append([])
+write("real_err", rows)
+dev = max(abs(g[k]["es"][i] / g[k]["es_theory"][i] - 1) for k, _ in states for i in range(len(NS)))
+print("real gradient: measured ES error / (d+1)/N, largest deviation from 1 = %.3f" % dev)
 
 # Table: curvature of the network
-c = json.load(open("results_nn_curvature.json"))
+c = json.load(open("results_nn_curvature.json")); w = json.load(open("results_nn_wide.json"))
 write("curv", [[lab, "%.3f" % c[k]["loss"], "%.0f" % c[k]["trH"], "%.2f" % c[k]["lam_max"], "%.3f" % c[k]["lam_g"], "%.0f" % c[k]["T"],
                 "%.3f" % ((1 + c[k]["T"]) / 16384), ", ".join("%.0f" % L["Nstar"] for L in w["states"][k]["layers"])]
                for k, lab in [("init", "initialization"), ("gd10", "after 10 steps"), ("gd100", "after 100 steps")]])
-
-# Table: direction (cosine) of each estimate in the network
-r = json.load(open("results_nn_eb.json")); s = r["states"]["gd100"]
-write("cos", [["ES (and scalar James--Stein)"] + ["%.2f" % v for v in s["cos"]["es"]],
-              ["block James--Stein"] + ["%.2f" % v for v in s["cos"]["lw"]],
-              ["\\quad prediction (Proposition~\\ref{prop:lw})"] + ["%.2f" % v for v in s["cos_lw_pred"]],
-              ["singular-value shrinkage"] + ["%.2f" % v for v in s["cos"]["shrink"]],
-              ["Algorithm 1"] + ["%.2f" % v for v in s["cos"]["eb"]], [],
-              ["block James--Stein weights $\\hat w_l$"] + [", ".join("%.2f" % L["w_lw"][k] for L in s["layers"]) for k in range(len(r["Ns"]))],
-              ["directions kept (spectral step)"] + [", ".join("%d" % L["k_det"][k] for L in s["layers"]) for k in range(len(r["Ns"]))]])
-dev = max(abs(L["noise_ratio"][k] - 1) for st in r["states"].values() for L in st["layers"] for k in range(len(r["Ns"])))
-print("noise-energy estimate / rank-one formula: largest deviation from 1 = %.3f" % dev)
 
 # Table: training (all methods, step-size grid, population-size sweep for ES)
 t = json.load(open("results_nn_wide_train.json")); te = json.load(open("results_nn_eb_train.json"))
@@ -95,14 +102,14 @@ def c2(cur):
 rows = [["exact gradient"] + [c2(t.get("gd|eta=%g|w=0|N=16384" % e)) for e in etas], []]
 rows += [["ES, $N=%d$" % N] + [c2(t.get("es|eta=%g|w=0|N=%d" % (e, N))) for e in etas] for N in (16384, 4096, 1024, 256, 64)]
 rows += [[], ["singular-value shrinkage"] + [c2(t.get("two|eta=%g|w=0|N=16384" % e)) for e in etas],
-         ["block James--Stein"] + [c2(te.get("lw|eta=%g" % e, {}).get("curve")) for e in etas],
+         ["James--Stein per matrix"] + [c2(te.get("lw|eta=%g" % e, {}).get("curve")) for e in etas],
          ["Algorithm 1"] + [c2(te.get("eb|eta=%g" % e, {}).get("curve")) for e in etas]]
 write("train", rows)
 
 # Table: training inside the window (small N, 3 seeds)
 r = json.load(open("results_nn_eb_smallN.json")); rows = []
 for N in (256, 64):
-    for m, name in (("es", "ES"), ("lw", "block James--Stein")):
+    for m, name in (("es", "ES"), ("lw", "James--Stein per matrix")):
         keys = [k for k in r if k.startswith("%s|N=%d|" % (m, N))]
         grid = sorted(float(k.split("=")[2]) for k in keys)
         best = None
@@ -115,5 +122,5 @@ for N in (256, 64):
                      "%s\\ \\ [%s, %s]" % (f(best[1].mean()), f(best[1].min()), f(best[1].max()))])
 write("smallN", rows)
 
-for n in ["flip", "recovery", "stall", "nn", "curv", "cos", "train", "smallN"]:
+for n in ["flip", "recovery", "stall", "real_spec", "real_err", "curv", "train", "smallN"]:
     print("---", n); print(open("../report/tab_%s.tex" % n).read())
