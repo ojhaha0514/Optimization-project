@@ -5,7 +5,7 @@ y_j = <E_j, G>. Estimators of G:
   lasso    min ||X||_1   subject to <E_j, X> = y_j        (lambda -> 0 by continuation);
   nuclear  min ||X||_*   subject to <E_j, X> = y_j        (lambda -> 0 by continuation);
   rank     min sum_j (y_j - <E_j, X>)^2 over rank(X) <= s (alternating least squares on X = U V').
-Parts (each has its own seed, so each can be run alone: python3 exp_square.py a|b|c|p):
+Parts (each has its own seed, so each can be run alone: python3 exp_square.py a|b|c|p|r):
 (a) relative error against the number of probes N; d = 100, rank(G) = 3, median of 5 draws (the same draws for
     all estimators);
 (b) ZO-SGD on F(W) = 1/2 ||W - W*||^2 with rank(W0 - W*) = 3 and N = 2000 probes per step: F against the number
@@ -15,7 +15,8 @@ Parts (each has its own seed, so each can be run alone: python3 exp_square.py a|
     naive ZO-SGD (N = d probes per step, best constant step) on two functions: F(W) = 1/2 ||W - W*||^2
     (same curvature in all directions) and F(W) = 1/2 ||(W - W*) X||^2 with X in R^{d x s}, X'X = I (one layer,
     s examples: the gradient has rank <= s at every W, and so has the curvature); simulation and exact value;
-(p) the lasso error for every lambda of the path (not only lambda -> 0), N = 1000, 2000, 4000."""
+(p) the lasso error for every lambda of the path (not only lambda -> 0), N = 1000, 2000, 4000;
+(r) the nuclear-norm estimate with probes of rank r = 1, 2, 4 (d = 100, s = 3, 3 draws)."""
 import numpy as np, json, sys, time
 
 rng = np.random.default_rng(0)
@@ -26,16 +27,25 @@ def low_rank(d, s):
     return (U * np.linspace(1.0, 0.5, s)) @ V.T
 
 
-def draw(d, N):
-    return rng.standard_normal((N, d)), rng.standard_normal((N, d))
+def draw(d, N, r=1):
+    """N probes: rank one, E_j = a_j b_j' (arrays N x d), or rank r, E_j = A_j B_j'/sqrt(r) (arrays N x r x d)."""
+    if r == 1:
+        return rng.standard_normal((N, d)), rng.standard_normal((N, d))
+    return rng.standard_normal((N, r, d)), rng.standard_normal((N, r, d))
 
 
-def fwd(X, A, B):                       # the slopes <a_j b_j', X>
-    return ((A @ X) * B).sum(1)
+def fwd(X, A, B):                       # the slopes <E_j, X>
+    if A.ndim == 2:
+        return ((A @ X) * B).sum(1)
+    N, r, d = A.shape
+    return ((A.reshape(N * r, d) @ X) * B.reshape(N * r, d)).sum(1).reshape(N, r).sum(1) / np.sqrt(r)
 
 
-def adj(r, A, B):                       # (1/N) sum_j r_j a_j b_j'
-    return (A * r[:, None]).T @ B / len(r)
+def adj(res, A, B):                     # (1/N) sum_j res_j E_j
+    if A.ndim == 2:
+        return (A * res[:, None]).T @ B / len(res)
+    N, r, d = A.shape
+    return (A * res[:, None, None]).reshape(N * r, d).T @ B.reshape(N * r, d) / (N * np.sqrt(r))
 
 
 def naive(y, A, B, s=None):
@@ -61,7 +71,7 @@ def prox_nuc(Z, t):
 def penalized(y, A, B, prox, lam0, decades, stages, iters, tol, record=None):
     """FISTA with backtracking for (1/2N)||y - A(X)||^2 + lam R(X); lam decreases from lam0 to 10^-decades lam0
     (warm starts). record(X) is called with the solution for each lam."""
-    d = A.shape[1]; X = np.zeros((d, d)); L = 1.0
+    d = A.shape[-1]; X = np.zeros((d, d)); L = 1.0
     for lam in lam0 * np.logspace(0, -decades, stages):
         Y = X.copy(); t = 1.0
         for _ in range(iters):
@@ -129,7 +139,7 @@ def evals_naive(D, N, factor=1e-3):
 
 
 if __name__ == "__main__":
-    part = sys.argv[1] if len(sys.argv) > 1 else "abcp"
+    part = sys.argv[1] if len(sys.argv) > 1 else "abcpr"
     try:
         out = json.load(open("results_square.json"))
     except FileNotFoundError:
@@ -223,4 +233,18 @@ if __name__ == "__main__":
             res["lasso"].append(np.median(np.array(path), 0).tolist())
             print("p N=%d lasso error along the path:" % N, np.round(res["lasso"][-1], 3), "%.0fs" % (time.time() - t0), flush=True)
         out["p"] = res; json.dump(out, open("results_square.json", "w"))
+    if "r" in part:
+        rng = np.random.default_rng(5)
+        d, s = 100, 3; Ns = [1500, 1773, 2000, 2500]; reps = 3
+        res = {"d": d, "s": s, "Ns": Ns, "rs": [1, 2, 4], "reps": reps}
+        for r in res["rs"]:
+            e = np.zeros((len(Ns), reps))
+            for i, N in enumerate(Ns):
+                for rep in range(reps):
+                    G = low_rank(d, s); A, B = draw(d, N, r)
+                    e[i, rep] = err(nuclear(fwd(G, A, B), A, B), G)
+            res["r%d" % r] = np.median(e, 1).tolist(); res["r%d_max" % r] = e.max(1).tolist()
+            print("r r=%d nuclear-norm error, median of %d draws:" % (r, reps), np.array2string(np.median(e, 1), precision=2),
+                  "%.0fs" % (time.time() - t0), flush=True)
+        out["r"] = res; json.dump(out, open("results_square.json", "w"))
     print("done")

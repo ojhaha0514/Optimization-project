@@ -25,14 +25,14 @@ Finally, $\Gh$ is the mean of $N$ independent copies of $\ip GE E$. This matrix 
 For an $m\times n$ matrix and $r=1$ the same proof gives $(m+2)(n+2)$ in place of $(d+2)^2$.
 
 \subsection{Proof of Proposition~\ref{prop:id}}
-Part (b) is the exact-recovery result of~[12] for rank-one projections with Gaussian vectors; it holds for all matrices of rank at most $s$ at once. We prove part (a). For dense Gaussian probes it is in~[13]; the same count of dimensions works for the low-rank probes of EGGROLL. We use standard facts about semialgebraic sets~[14, Chapters~2 and~9]:
+Part (a) is the exact-recovery result of~[12] for rank-one projections with Gaussian vectors; it holds for all matrices of rank at most $s$ at once. We prove part (b). For dense Gaussian probes it is in~[13]; the same count of dimensions works for the low-rank probes of EGGROLL. We use standard facts about semialgebraic sets~[14, Chapters~2 and~9]:
 \begin{itemize}[leftmargin=2.6em]
 \item[(F1)] The image of a semialgebraic set $S$ under a polynomial map is semialgebraic, of dimension at most $\dim S$.
 \item[(F2)] If $S\subset\R^p\times\R^q$ is semialgebraic and all its fibres $\{y:(x,y)\in S\}$ have dimension at most $k$, then $\dim S\le\dim\pi(S)+k$, where $\pi$ is the projection on $\R^p$.
 \item[(F3)] A semialgebraic subset of $\R^n$ of dimension less than $n$ has Lebesgue measure zero. The zero set of a nonzero polynomial on $\R^n$ has dimension at most $n-1$.
 \item[(F4)] The $d\times d$ matrices of rank at most $k$ form an algebraic set of dimension $k(2d-k)$.
 \end{itemize}
-\begin{proof}[Proof of (a)]
+\begin{proof}[Proof of (b)]
 A probe is a point $p=(A,B)\in\R^{2dr}$, and $q(p,M)=\tr(A^\top MB)=\sqrt r\,\ip EM$ is a polynomial in $(p,M)$. Let
 \[
 \mathcal V=\{M\in\R^{d\times d}:\ \rank M\le2s,\ \|M\|=1\}.
@@ -49,15 +49,15 @@ Let $\mathcal B\subset\R^{2drN}$ be the set of probes $(p_1,\dots,p_N)$ for whic
 
 Now take probes outside $\mathcal B$. If $X$ and $G$ have rank at most $s$ and the same slopes, then $M=X-G$ has rank at most $2s$ and $\ip{E_j}M=0$ for all $j$. If $M\ne0$, then $M/\|M\|\in\mathcal V$ contradicts the choice of the probes. So $X=G$.
 \end{proof}
-\textbf{Remarks.} (1) The exceptional set $\mathcal B$ does not depend on $G$: the same probes work for all matrices of rank at most $s$. For one fixed $G$, the same count with the set $\{X\ne G:\rank X\le s\}$, of dimension $s(2d-s)$, in place of $\mathcal V$ shows that $N\ge s(2d-s)+1$ probes are enough. (2) Fewer than $s(2d-s)$ slopes are not enough: for almost all probes, the matrices of rank $s$ that fit them form a set of positive dimension around $G$. So the order $sd$ cannot be improved. (3) The estimate in (a) is a non-convex problem and needs the rank $s$ (an upper bound is enough). Alternating least squares solved it in all our draws from $N=\numArank$ on for $d=100$ (Table~\ref{tab:a}), and with $N\le\numCrankhi\,s(2d-s)<4s(d-s)$ for all $d$ of Table~\ref{tab:c}. It has guarantees for rank-one probes with more of them~[16].
+\textbf{Remarks.} (1) The exceptional set $\mathcal B$ does not depend on $G$: the same probes work for all matrices of rank at most $s$. For one fixed $G$, the same count with the set $\{X\ne G:\rank X\le s\}$, of dimension $s(2d-s)$, in place of $\mathcal V$ shows that $N\ge s(2d-s)+1$ probes are enough. (2) Fewer than $s(2d-s)$ slopes are not enough: for almost all probes, the matrices of rank $s$ that fit them form a set of positive dimension around $G$. So the order $sd$ cannot be improved. (3) The estimate in (b) is a non-convex problem and needs the rank $s$ (an upper bound is enough). Alternating least squares solved it in all our draws from $N=\numArank$ on for $d=100$ (Table~\ref{tab:a}), and with $N\le\numCrankhi\,s(2d-s)<4s(d-s)$ for all $d$ of Table~\ref{tab:c}. It has guarantees for rank-one probes with more of them~[16].
 
 \subsection{Proof of Theorem~\ref{thm:main}}
 \begin{proof}
-\emph{(i) and (ii).} Let $\bar W_0=W_0$ and $\bar W_{t+1}=\bar W_t-\frac1L\nabla F(\bar W_t)$ be the iterates of gradient descent. Suppose $W_t=\bar W_t$. Then $\nabla F(W_t)$ has rank at most $s$ by (A2), and by Proposition~\ref{prop:id}(a) the probes of step $t$ give $\Gs(W_t)=\nabla F(W_t)$, except on an event of probability zero. So $W_{t+1}=\bar W_{t+1}$. By induction, with probability one, $W_t=\bar W_t$ for all $t$. For gradient descent with step $1/L$, $L$-smoothness gives~[L]
+\emph{(i) and (ii).} Let $\bar W_0=W_0$ and $\bar W_{t+1}=\bar W_t-\frac1L\nabla F(\bar W_t)$ be the iterates of gradient descent; by (A2), $\nabla F(\bar W_t)$ has rank at most $s$. Let $\mathcal A_t$ be the event that the probes of step $t$ recover every matrix of rank at most $s$ by the nuclear norm. By Proposition~\ref{prop:id}(a), $P(\mathcal A_t^c)\le e^{-cN}$, so all $\mathcal A_t$, $t<T$, hold with probability at least $1-Te^{-cN}$. On this event, by induction: if $W_t=\bar W_t$, then $\Gs(W_t)=\nabla F(W_t)$ and $W_{t+1}=\bar W_{t+1}$. So $W_t=\bar W_t$ for all $t\le T$: the method is gradient descent with step $1/L$, and $L$-smoothness gives~[L]
 \[
 F(W_{t+1})\le F(W_t)-\frac1{2L}\|\nabla F(W_t)\|^2 .
 \]
-Summing over $t<T$ gives $\sum_{t<T}\|\nabla F(W_t)\|^2\le2L\Delta_0$, which is (i). With the PL inequality, $F(W_{t+1})-F^\star\le(1-\mu/L)(F(W_t)-F^\star)$, which is (ii). With Proposition~\ref{prop:id}(b), each step is exact with probability at least $1-e^{-cN}$, hence all $T$ steps with probability at least $1-Te^{-cN}$.
+Summing over $t<T$ gives $\sum_{t<T}\|\nabla F(W_t)\|^2\le2L\Delta_0$, which is (i). With the PL inequality, $F(W_{t+1})-F^\star\le(1-\mu/L)(F(W_t)-F^\star)$, which is (ii). For the rank-constrained estimate, define $\mathcal A_t$ in the same way; Proposition~\ref{prop:id}(b) gives $P(\mathcal A_t^c)=0$ for $N\ge4s(d-s)$ and any $r$.
 
 \emph{(iii).} Let $G_t=\nabla F(W_t)$ and let $\Gh_t$ be the naive estimate at step $t$. By $L$-smoothness,
 $F(W_{t+1})\le F(W_t)-\eta\ip{G_t}{\Gh_t}+\frac{L\eta^2}2\|\Gh_t\|^2$. The probes of step $t$ are independent of $W_t$, so by Lemma~\ref{lem:naive}, with $\eta=1/(L\kappa)$,
@@ -84,7 +84,7 @@ $F$ is quadratic, so $F(W-\eta\Gh)=F(W)-\eta\ip G{\Gh}+\frac{\eta^2}2\|\Gh\Sigma
 \[
 \kappa_\Sigma=1+\frac{(d+2)(\rho+2)-1}{N}\qquad\text{in place of }\kappa .
 \]
-So the naive method needs $2N\kappa_\Sigma=2(N+(d+2)(\rho+2)-1)\approx2d(\rho+2)$ evaluations for the guaranteed progress of one gradient step, and the shrunk estimate $8s(d-s)$. The gain is about $(\rho+2)/(4s)$.
+So the naive method needs $2N\kappa_\Sigma=2(N+(d+2)(\rho+2)-1)\approx2d(\rho+2)$ evaluations for the guaranteed progress of one gradient step, and the shrunk estimate $2N$, of order $sd$. The gain is of order $\rho/s$.
 \begin{itemize}[leftmargin=1.5em]
 \item $\Sigma=I$ ($\rho=d$): $F=\frac12\|W-W^\star\|^2$, $\kappa_\Sigma=\kappa$, the worst case of Theorem~\ref{thm:main}.
 \item $\Sigma=XX^\top$ with $X\in\R^{d\times s}$, $X^\top X=I_s$ ($\rho=s$): a layer trained on $s$ examples. The gradient has rank at most $s$ at every $W$, and the naive method needs $2(N+(d+2)(s+2)-1)$ evaluations, the order $sd$ of the shrunk estimate. For this $\Sigma$ the bound is an equality: $\E F(W_{t+1})=(1-2\eta+\eta^2\kappa_\Sigma)F(W_t)$ (Figure~\ref{fig:main}c, open triangles).
@@ -92,7 +92,7 @@ So the naive method needs $2N\kappa_\Sigma=2(N+(d+2)(\rho+2)-1)\approx2d(\rho+2)
 \textbf{In general.} If $\nabla F(W)$ has rank $s$ for all $W$ in an open set, then the Hessian has rank at most $s(2d-s)$ there: the derivative of a map into the manifold of rank-$s$ matrices takes its values in the tangent space, which has dimension $s(2d-s)$. So a gradient of low rank \emph{at every} $W$ forces a curvature of low rank, and then the large error of the naive estimate lies in directions in which $F$ is flat. The gain of Theorem~\ref{thm:main} needs a gradient of low rank on the path together with curvature in many directions, as for $\Sigma=I$ above.
 
 \section{Experiment}\label{app:exp}
-\begin{sloppypar}\textbf{Code.} Repository: \url{https://github.com/ojhaha0514/Optimization-project}. The script \texttt{code/exp\_square.py} runs the experiment (about 15 minutes on one CPU), and \texttt{code/fig\_square.py} makes Figure~\ref{fig:main} and the tables below.\end{sloppypar}
+\begin{sloppypar}\textbf{Code.} Repository: \url{https://github.com/ojhaha0514/Optimization-project}. The script \texttt{code/exp\_square.py} runs the experiment (about 17 minutes on one CPU), and \texttt{code/fig\_square.py} makes Figure~\ref{fig:main} and the tables below.\end{sloppypar}
 
 \textbf{Setting.} $G=U\,\mathrm{diag}(1,0.75,0.5)\,V^\top$ with random orthonormal $U,V\in\R^{d\times3}$; rank-one probes $E_j=a_jb_j^\top$; exact slopes. All estimators use the same probes. In all runs $s=3\ll Nr=N$, and the naive estimate has rank $\min(N,d)$, the largest possible.
 \begin{itemize}[leftmargin=1.5em]
@@ -112,6 +112,17 @@ So the naive method needs $2N\kappa_\Sigma=2(N+(d+2)(\rho+2)-1)\approx2d(\rho+2)
 \end{table}
 
 \textbf{Lasso for every $\lambda$.} Table~\ref{tab:a} uses $\lambda\downarrow0$. With the best $\lambda$ of the path, chosen in hindsight, the error of the lasso is \numPlasso{} (median of 3 draws). This is still not better than ridge.
+
+\textbf{Probes of rank $r>1$.} The result~[12] behind Proposition~\ref{prop:id}(a) is for rank-one probes. Table~\ref{tab:r} repeats the nuclear-norm estimate with probes $E_j=A_jB_j^\top/\sqrt r$ of rank $r=1,2,4$ on new draws. A higher rank of the probes does not hurt: from $N=2000$ on, the error is at the precision of the solver for all three, and below that it is smaller for larger $r$.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+\tabin{tab_sq_r}
+\bottomrule
+\end{tabular}
+\caption{Relative error of the nuclear-norm estimate for probes of rank $r$; $d=100$, $s=3$, median of 3 draws.}\label{tab:r}
+\end{table}
 
 \textbf{ZO-SGD (Figure~\ref{fig:main}b).} $F(W)=\frac12\|W-W^\star\|^2$, $W_0=0$, $W^\star=5G$ with $G$ as above, $d=100$, $N=2000$ fresh probes per step. Step sizes: $1/\kappa$ for the naive estimate (the best constant step); $1$ for ridge, nuclear norm and rank constraint; for the lasso the best step at every iteration, $\ip{\Gs}{G}/\|\Gs\|^2$, computed with the true gradient, which favours it.
 
