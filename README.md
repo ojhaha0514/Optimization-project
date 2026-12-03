@@ -4,7 +4,8 @@ Final project (Optimization for Data Science, Autumn 2026):
 **Zeroth-order gradient estimation as low-rank matrix regression.**
 
 The zeroth-order (ZO) estimate of EGGROLL is a crude least-squares solution of the regression y_j = <E_j, G>
-(slopes y_j, probes E_j, gradient G of a d x d weight matrix).
+(slopes y_j, probes E_j of rank r, gradient G of a d x d weight matrix). Setting: rank(G) = s << N r, where N r is the
+largest possible rank of the naive estimate, before shrinkage.
 
 - One experiment: ridge and lasso penalties do not help; the nuclear-norm penalty (and the rank constraint) recovers
   a rank-s gradient exactly.

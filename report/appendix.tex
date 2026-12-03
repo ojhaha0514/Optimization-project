@@ -94,7 +94,7 @@ So the naive method needs $2N\kappa_\Sigma=2(N+(d+2)(\rho+2)-1)\approx2d(\rho+2)
 \section{Experiment}\label{app:exp}
 \begin{sloppypar}\textbf{Code.} Repository: \url{https://github.com/ojhaha0514/Optimization-project}. The script \texttt{code/exp\_square.py} runs the experiment (about 15 minutes on one CPU), and \texttt{code/fig\_square.py} makes Figure~\ref{fig:main} and the tables below.\end{sloppypar}
 
-\textbf{Setting.} $G=U\,\mathrm{diag}(1,0.75,0.5)\,V^\top$ with random orthonormal $U,V\in\R^{d\times3}$; rank-one probes $E_j=a_jb_j^\top$; exact slopes. All estimators use the same probes.
+\textbf{Setting.} $G=U\,\mathrm{diag}(1,0.75,0.5)\,V^\top$ with random orthonormal $U,V\in\R^{d\times3}$; rank-one probes $E_j=a_jb_j^\top$; exact slopes. All estimators use the same probes. In all runs $s=3\ll Nr=N$, and the naive estimate has rank $\min(N,d)$, the largest possible.
 \begin{itemize}[leftmargin=1.5em]
 \item \emph{Ridge}, $\lambda\downarrow0$: the fit of smallest Frobenius norm, $X=\sum_jc_jE_j$ with $Kc=y$, $K_{jk}=\ip{E_j}{E_k}$. It is the projection of $G$ on the span of the probes, which explains its error $1-N/d^2$.
 \item \emph{Lasso and nuclear norm}: proximal gradient method with acceleration (FISTA~[15]) and backtracking on \eqref{eq:pen}. $\lambda$ decreases from $\lambda_0$, the smallest value for which the solution is $0$, to $10^{-3}\lambda_0$ (lasso, 8 values) or $10^{-6}\lambda_0$ (nuclear norm, 15 values), with warm starts. The error of the nuclear-norm estimate above the threshold, about $10^{-11}$, is the bias left by the last $\lambda$.

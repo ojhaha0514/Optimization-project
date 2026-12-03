@@ -73,6 +73,7 @@ y_j=\frac{F(W+\sigma E_j)-F(W-\sigma E_j)}{2\sigma}\ \approx\ \ip{G}{E_j}.
 \begin{equation}\label{eq:naive}
 \Gh=\frac1N\sum_{j=1}^Ny_jE_j .
 \end{equation}
+It is a sum of $N$ matrices of rank at most $r$, so its rank can be as large as $Nr$.
 
 \textbf{Shrinkage.} As in any regression, we can add a penalty $R$:
 \begin{equation}\label{eq:pen}
@@ -90,11 +91,13 @@ W_{t+1}=W_t-\eta\,\Gs(W_t),\qquad\text{with fresh probes at every step.}
 \end{itemize}
 Under (A1) the slopes carry no noise, so we let $\lambda\downarrow0$ in \eqref{eq:pen}: $\Gs$ is the matrix of smallest penalty that fits all slopes.
 
+\textbf{Regime: $s\ll Nr$.} $Nr$ is the largest possible rank of $\Gh$, the estimate before shrinkage (in our runs its rank is $\min(Nr,d)$). Our setting is a gradient of much lower rank, $s\ll Nr$: the naive estimate has far more rank than the gradient, and shrinkage removes it. The conditions on $N$ below imply this regime, since $N\ge4s(d-s)\ge2sd$.
+
 \section{Approach and results}
 \textbf{Established and ours.} Established: the naive estimate and its cost~[2,\,4,\,5]; the idea of recovering a low-rank gradient by matrix recovery~[3]; Proposition~\ref{prop:id}(b)~[12] and, for dense probes, (a)~[13]. Ours: reading EGGROLL's estimate as least squares with $\frac1N\mathbf E^\top\mathbf E$ replaced by $I$, and the comparison of penalties on its probes; Proposition~\ref{prop:id}(a) for low-rank probes; Theorem~\ref{thm:main}; and the answer to when the gain is real (Section~\ref{sec:disc}).
 
 \subsection{Which penalty? One experiment}
-We take $d=100$, a gradient of rank $s=3$, rank-one probes and exact slopes. We compute the naive estimate and \eqref{eq:pen} for each penalty (Figure~\ref{fig:main}a). The relative error is $\|\tilde G-G\|_F^2/\|G\|_F^2$; the estimate $\tilde G=0$ has error $1$.
+We take $d=100$, a gradient of rank $s=3$, rank-one probes ($r=1$, so $Nr=N\gg s$) and exact slopes. We compute the naive estimate and \eqref{eq:pen} for each penalty (Figure~\ref{fig:main}a). The relative error is $\|\tilde G-G\|_F^2/\|G\|_F^2$; the estimate $\tilde G=0$ has error $1$.
 \begin{itemize}[leftmargin=1.5em]
 \item \emph{Naive:} error $(d+1)(d+3)/N$, above $1$ for all $N<d^2$ ($\numAnaive$ at $N=2000$).
 \item \emph{Ridge:} error $1-N/d^2$ ($\numAridge$). Ridge treats all $d^2$ directions alike, so $N$ slopes reveal the share $N/d^2$ of $G$.
@@ -115,7 +118,7 @@ $\Gs\in\arg\min\{\sum_j(y_j-\ip{E_j}{X})^2:\ \rank(X)\le s\}$, equals $G$.
 \end{enumerate}
 In both cases the relative error of $\Gs$ is $0$. For the naive estimate it is $D_r/N$ in expectation, with $D_r=d^2+1+2(2d+1)/r\ \ge d^2$.
 \end{proposition}
-\emph{In words.} The naive estimate treats $G$ as $d^2$ unrelated numbers, so it needs $N$ of the order of $d^2$. A matrix of rank $s$ is fixed by about $4sd$ slopes. Part (a) says that the information is in the slopes; part (b) says that a convex penalty finds it. The proof of (a) counts dimensions (Appendix~\ref{app:proofs}): the differences of two matrices of rank $s$ form a set of dimension $4s(d-s)$, and each slope removes one dimension. Fewer than $s(2d-s)$ slopes can never be enough.
+\emph{In words.} The naive estimate treats $G$ as $d^2$ unrelated numbers, so it needs $N$ of the order of $d^2$; its rank is up to $Nr\gg s$. A matrix of rank $s$ is fixed by about $4sd$ slopes, and the shrunk estimate has rank $s$. Part (a) says that the information is in the slopes; part (b) says that a convex penalty finds it. The proof of (a) counts dimensions (Appendix~\ref{app:proofs}): the differences of two matrices of rank $s$ form a set of dimension $4s(d-s)$, and each slope removes one dimension. Fewer than $s(2d-s)$ slopes can never be enough.
 
 \subsection{ZO-SGD with the shrunk estimate}
 Let $\Delta_0=F(W_0)-F^\star$ and $\kappa=1+D_r/N$.
