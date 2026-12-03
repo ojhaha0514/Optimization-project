@@ -30,19 +30,19 @@ Each script writes a `results_*` file; `figs.py` and `tables.py` then build ever
 ```
 cd code
 python3 exp_illustration.py        # Figure 1                                  (~1 min)
-python3 exp_risk.py                # Figure 2a, Figure 4, Table 2              (~10 min)
-python3 exp_penalties.py           # Figure 2b-c, Tables 3 and 7: ridge, lasso, nuclear norm, full solve (~25 min)
-python3 exp_recovery.py            # Table 4: one-step shrinkage vs recovery [3] (~5 min)
-python3 exp_real_gradient.py       # Figure 3a-b, Tables 5-6: a real gradient  (~3 min)
-python3 exp_convergence.py         # Figure 3c-d, Table 9: convergence of ZO-SGD, efficiency q (~8 min)
-python3 exp_descent.py             # Figure 5, Table 8: quadratics, stall of one-step shrinkage (~15 min)
+python3 exp_risk.py                # Figure 2a, Figure 4, Tables 2-3 (rank-r check, threshold) (~10 min)
+python3 exp_penalties.py           # Figure 2b-c, Tables 4 and 8: ridge, lasso, nuclear norm, full solve (~25 min)
+python3 exp_recovery.py            # Table 5: one-step shrinkage vs recovery [3] (~5 min)
+python3 exp_real_gradient.py       # Figure 3a-b, Tables 6-7: a real gradient  (~3 min)
+python3 exp_convergence.py         # Figure 3c-d, Table 10: convergence of ZO-SGD, efficiency q (~8 min)
+python3 exp_descent.py             # Figure 5, Table 9: quadratics, stall of one-step shrinkage (~15 min)
 python3 exp_eb_descent.py          # Algorithm 1 on the quadratics             (~3 min)
-python3 exp_nn_wide.py             # thresholds N* of the network (Table 10)   (~5 min)
-python3 exp_nn_curvature.py        # Table 10                                  (~1 min)
-python3 exp_nn_wide_train.py       # Table 11: exact gradient, ZO estimate, one-step shrinkage (~1 h)
-python3 exp_nn_wide_train_more.py  # Table 11: exact gradient and ZO estimate at large step sizes
-python3 exp_nn_eb_train.py         # Table 11: James–Stein per matrix and Algorithm 1 (~10 min)
-python3 exp_nn_eb_smallN.py        # Table 12: training inside the window (N = 64, 256), 3 seeds
+python3 exp_nn_wide.py             # thresholds N* of the network (Table 11)   (~5 min)
+python3 exp_nn_curvature.py        # Table 11                                  (~1 min)
+python3 exp_nn_wide_train.py       # Table 12: exact gradient, ZO estimate, one-step shrinkage (~1 h)
+python3 exp_nn_wide_train_more.py  # Table 12: exact gradient and ZO estimate at large step sizes
+python3 exp_nn_eb_train.py         # Table 12: James–Stein per matrix and Algorithm 1 (~10 min)
+python3 exp_nn_eb_smallN.py        # Table 13: training inside the window (N = 64, 256), 3 seeds
 python3 exp_nn.py                  # smaller network, true finite differences
 python3 check_fd.py                # finite differences vs exact slopes
 python3 check_descent_formulas.py  # Monte Carlo checks of Appendix A (prints only)

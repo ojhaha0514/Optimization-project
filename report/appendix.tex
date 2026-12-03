@@ -74,6 +74,53 @@ $T_k(\Gh)-G$ has rank at most $2k$, so its Frobenius norm is at most $\sqrt{2k}$
 \end{proof}
 So, with the rank known, the truncated estimate has relative error at most about $8k(\sqrt m+\sqrt n)^2/N\le16k(m+n)/N$ (up to the small terms), against $(d+1)/N$ without truncation: a cruder, non-asymptotic form of the rate $s(m+n)/N$.
 
+\subsection{Rank-\texorpdfstring{$r$}{r} probes: an exact split and the cost of a strong direction}\label{app:rankr}
+Write $G=U\Theta V^\top$ with orthonormal $U\in\R^{m\times s}$, $V\in\R^{n\times s}$ and $\Theta=\mathrm{diag}(\theta_1,\dots,\theta_s)$. For a rank-$r$ probe $E=AB^\top/\sqrt r$ split $A=U\alpha+A^\perp$ and $B=V\beta+B^\perp$, with $\alpha=U^\top A$, $\beta=V^\top B\in\R^{s\times r}$ (the parts inside the column and row spaces of $G$) and $A^\perp=(I-UU^\top)A$, $B^\perp=(I-VV^\top)B$ (the parts outside).
+
+\begin{thmonep}[Rank-$r$ probes: an exact split]\phantomsection\label{thm:onep}
+Assume (A1) and rank-$r$ probes. Then $y_j=\tr(\alpha_j^\top\Theta\beta_j)/\sqrt r$ depends only on $(\alpha_j,\beta_j)$, which are independent of $(A_j^\perp,B_j^\perp)$, and
+\begin{gather*}
+\Gh=USV^\top+UX^\top+YV^\top+Z,\qquad S=\frac1N\sum_j\frac{y_j}{\sqrt r}\alpha_j\beta_j^\top,\qquad Z=\frac1N\sum_j\frac{y_j}{\sqrt r}A_j^\perp B_j^{\perp\top},\\
+X=\frac1N\sum_j\frac{y_j}{\sqrt r}B_j^\perp\alpha_j^\top,\qquad Y=\frac1N\sum_j\frac{y_j}{\sqrt r}A_j^\perp\beta_j^\top .
+\end{gather*}
+Given the inside parts $(\alpha_j,\beta_j)_{j\le N}$:
+(i) $X\overset d=\Gamma_XM_X^{1/2}$, where $\Gamma_X\in\R^{n\times s}$ has i.i.d.\ $N(0,I-VV^\top)$ columns and $M_X=\frac1{N^2}\sum_j\frac{y_j^2}r\alpha_j\alpha_j^\top$, with $\E M_X=\frac1N\big(\|G\|^2I_s+\frac2r\Theta^2\big)$; the same holds for $Y$, with $\beta$ and $U$ in place of $\alpha$ and $V$.
+(ii) The joint law of $(Z,X,Y)$ does not change under $(Z,X,Y)\mapsto(Q_1ZQ_2^\top,Q_2X,Q_1Y)$ for orthogonal $Q_1$, $Q_2$ that fix $U$ and $V$, and every entry of $Z$ in orthonormal bases of the complements has variance $\|G\|^2/N$.
+(iii) For dense probes the same split holds, but $X$, $Y$ and $Z$ are Gaussian given $y$, with i.i.d.\ entries of variance $\frac1{N^2}\sum_jy_j^2$ in their subspaces (Theorem~\ref{thm:spike}); there is no term $\frac2r\Theta^2$.
+\end{thmonep}
+So, as for dense probes, $\Gh$ is $G$ plus noise of variance $\nu^2=\|G\|^2/N$ outside the row and column spaces of $G$. Two things differ. The noise in the \emph{tangent} directions $u_ix^\top$ and $yv_i^\top$ ($x\perp V$, $y\perp U$) has the larger variance $\nu^2(1+2\theta_i^2/(r\|G\|^2))$, up to $3\nu^2$ for $r=1$. And $Z$, a sum of $N$ random matrices of rank $r$, is not Gaussian; it is close to Gaussian only when each term is small, that is, for $N\gg\min(m,n)$ (see ``Heavy tails'' below).
+
+\emph{Proof.} $\ip{AB^\top}{U\Theta V^\top}=\tr(V^\top BA^\top U\Theta)=\tr(\beta\alpha^\top\Theta)$. The columns of $A$ are i.i.d.\ $N(0,I_m)$, and $U^\top a$ and $(I-UU^\top)a$ are uncorrelated jointly Gaussian vectors, hence independent; the same holds for $B$. Expanding $(U\alpha_j+A_j^\perp)(V\beta_j+B_j^\perp)^\top$ gives the split. (i) Given the inside parts, $X=\sum_jB_j^\perp c_j$ with fixed $c_j=\frac{y_j}{N\sqrt r}\alpha_j^\top$, and the $B_j^\perp$ are independent with i.i.d.\ $N(0,I-VV^\top)$ columns. So $X$ is Gaussian with $\mathrm{Cov}(Xe_i,Xe_k)=(I-VV^\top)\,(M_X)_{ik}$, $M_X=\sum_jc_j^\top c_j$. For the mean, write $\alpha=(\alpha_1,\dots,\alpha_r)$ and $\beta=(\beta_1,\dots,\beta_r)$ by columns; given $\alpha$, $\E_\beta y^2=\frac1r\sum_k\|\Theta\alpha_k\|^2$, and Isserlis' formula $\E[(a^\top\Theta^2a)aa^\top]=\tr(\Theta^2)I+2\Theta^2$ gives
+\[
+\E[y^2\alpha\alpha^\top]=\tfrac1r\Big[r\big(\tr(\Theta^2)I+2\Theta^2\big)+r(r-1)\tr(\Theta^2)I\Big]=r\|G\|^2I+2\Theta^2,
+\]
+so $\E M_X=\frac1{Nr}\E[y^2\alpha\alpha^\top]=\frac1N(\|G\|^2I+\frac2r\Theta^2)$. (ii) Given the inside parts, the $(A_j^\perp,B_j^\perp)$ are independent and their laws do not change under $Q_1$ and $Q_2$. For unit $e\perp U$ and $e'\perp V$, $e^\top A^\perp$ and $B^{\perp\top}e'$ are independent $N(0,I_r)$ vectors given the inside parts, so $\E(e^\top Ze')^2=\frac1N\E\big[\frac{y^2}r\cdot r\big]=\|G\|^2/N$. (iii) For a dense $E$ the four blocks $U^\top EV$, $U^\top E(I-VV^\top)$, $(I-UU^\top)EV$ and $(I-UU^\top)E(I-VV^\top)$ are independent Gaussian, and $y$ depends only on the first. \qed
+
+\begin{propthreep}[Rank-$r$ probes: the cost of a strong direction]\phantomsection\label{prop:threep}
+In the setting of Theorem~1$'$, let $\theta_i$ be a simple singular value of $G$ that is large compared with $\|\Gh-G\|_\op$ and with its gaps to the other $\theta_k$. To first order in $\|\Gh-G\|_\op/\theta_i$, the $i$-th singular component of $\Gh$ differs from $\theta_iu_iv_i^\top$ by $Ye_i\,v_i^\top+u_i\,(Xe_i)^\top$ plus terms inside the span of $U$ and $V$, and
+\[
+\E\big(\|Xe_i\|^2+\|Ye_i\|^2\big)=(m+n-2s)\,\nu^2\Big(1+\frac{2\theta_i^2}{r\|G\|^2}\Big),\qquad\nu^2=\frac{\|G\|^2}N .
+\]
+For dense probes the bracket is $1$, and $(m+n)\nu^2$ is the limit of the cost in Theorem~\ref{thm:risk} as $\theta_i$ grows. So when all $s$ directions are strong, the relative error of the spectral step is about $(s+2/r)(m+n)/N$, against $s(m+n)/N$ for dense probes.
+\end{propthreep}
+\emph{Proof.} Write $\Gh=G+\Delta$. For a simple, well-separated $\theta_i$, first-order perturbation theory gives $\hat u_i=u_i+\frac1{\theta_i}(I-UU^\top)\Delta v_i+w_i$ and $\hat v_i=v_i+\frac1{\theta_i}(I-VV^\top)\Delta^\top u_i+w_i'$, with $w_i\in\mathrm{span}(U)$, $w_i'\in\mathrm{span}(V)$, up to $O(\|\Delta\|_\op^2/\theta_i^2)$. By Theorem~1$'$, $(I-UU^\top)\Delta v_i=Ye_i$ and $(I-VV^\top)\Delta^\top u_i=Xe_i$, since $Zv_i=0$ and $Z^\top u_i=0$. Hence $\hat s_i\hat u_i\hat v_i^\top-\theta_iu_iv_i^\top=Ye_iv_i^\top+u_i(Xe_i)^\top+(\text{terms in the span of }U\text{ and }V)$, and the two displayed terms are orthogonal to each other and to the rest. Finally $\E\|Xe_i\|^2=\tr(I-VV^\top)\,(\E M_X)_{ii}=(n-s)(\|G\|^2+\frac2r\theta_i^2)/N$, and the same with $m-s$ for $Y$. Summing over $i$ with $\sum_i\theta_i^2=\|G\|^2$ gives $(s+2/r)(m+n)\nu^2$ to leading order. \qed
+
+This first-order argument does not need $Z$ to be Gaussian, only $\theta_i\gg\|\Gh-G\|_\op$. Table~\ref{tab:rankr} compares it with the simulations of Figure~\ref{fig:risk}a and Figure~\ref{fig:probes}, where all three directions are found from about $N=2500$ on. What remains open for rank-$r$ probes is the detection threshold: at small $N$ the bulk $Z$ has heavy tails, and the extra tangent noise along $u_i$ and $v_i$ can itself create an outlier. An exact threshold would need the singular value law of $Z$ (free probability), so we measure the threshold from the data instead; random signs keep both effects (Section~\ref{sec:null}).
+
+\begin{table}[H]
+\centering\small
+\caption{Relative error of one-step shrinkage with the measured threshold (setting of Figure~\ref{fig:risk}a, $s=3$, $m+n=200$, 20 draws) against the strong-direction formula $(s+2/r)(m+n)/N$ of Proposition~3$'$.}\label{tab:rankr}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{dense} & \multicolumn{2}{c}{rank 4} & \multicolumn{2}{c}{rank 1}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+$N$ & measured & $s(m+n)/N$ & measured & $(s+\frac12)(m+n)/N$ & measured & $(s+2)(m+n)/N$\\
+\midrule
+\tabin{tab_rankr}
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Rank-one probes: noise covariance, heavy tails, and the empirical null}
 \begin{lemma}[Fourth moment of rank-$r$ probes]\label{lem:fourth}
 Let $E=AB^\top/\sqrt r$ be one rank-$r$ probe, and let $G$, $U$, $V\in\R^{m\times n}$ be fixed. Then
