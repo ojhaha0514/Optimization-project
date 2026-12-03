@@ -155,3 +155,12 @@ for key, lab in [("zo", "ZO estimate"), ("one", "one-step shrinkage"), ("alg1", 
     rows.append([lab, "%g" % round(r["eta"], 4)] + ["%.3f" % r["q"][i] for i in idx] + [st[0], st[1]])
 write("conv", rows)
 print("--- conv"); print(open("../report/tab_conv.tex").read())
+
+# Table: rank-r probes, error of one-step shrinkage (measured threshold) against (s + 2/r)(m+n)/N (Proposition 3')
+r = json.load(open("results_risk.json")); Ns = r["Ns"]; s_ = len(r["sv"]); mn = r["m"] + r["n"]
+rows = []
+for N in (1600, 2500, 4000, 6400, 10000):
+    i = Ns.index(N)
+    rows.append(["%d" % N] + ["%.3f & %.3f" % (r[k]["flip"][i], (s_ + c) * mn / N) for k, c in (("dense", 0.0), ("rank4", 0.5), ("rank1", 2.0))])
+write("rankr", rows)
+print("--- rankr"); print(open("../report/tab_rankr.tex").read())
