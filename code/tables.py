@@ -16,7 +16,7 @@ def f(x):
 
 
 def write(name, rows):
-    open("../report/tab_%s.tex" % name, "w").write("\n".join(" & ".join(r) + r"\\" if r else r"\midrule" for r in rows) + "\n")
+    open("../report/long_version/tab_%s.tex" % name, "w").write("\n".join(" & ".join(r) + r"\\" if r else r"\midrule" for r in rows) + "\n")
 
 
 def is_stable(c):
@@ -123,7 +123,7 @@ for N in (256, 64):
 write("smallN", rows)
 
 for n in ["flip", "recovery", "stall", "real_spec", "real_err", "curv", "train", "smallN"]:
-    print("---", n); print(open("../report/tab_%s.tex" % n).read())
+    print("---", n); print(open("../report/long_version/tab_%s.tex" % n).read())
 
 # Tables: penalties (exp_penalties.py): one proximal step for ridge / lasso / nuclear norm, and the full solve
 p = json.load(open("results_penalties.json"))
@@ -142,8 +142,8 @@ if "B" in p:
     rows += [["rank of the full solve"] + ["%d" % B["N"][str(N)]["full_rank"] for N in Nb],
              ["time of the full solve (s)"] + ["%.0f" % B["N"][str(N)]["full_time"] for N in Nb]]
     write("pen_real", rows)
-    print("--- pen_real"); print(open("../report/tab_pen_real.tex").read())
-print("--- pen"); print(open("../report/tab_pen.tex").read())
+    print("--- pen_real"); print(open("../report/long_version/tab_pen_real.tex").read())
+print("--- pen"); print(open("../report/long_version/tab_pen.tex").read())
 
 # Table: convergence experiment (exp_convergence.py): efficiency q = a^2/b along the runs
 cv = json.load(open("results_convergence.json"))
@@ -154,7 +154,7 @@ for key, lab in [("zo", "ZO estimate"), ("one", "one-step shrinkage"), ("alg1", 
     st = ["--" if x is None else "%d" % x for x in r["steps"]]
     rows.append([lab, "%g" % round(r["eta"], 4)] + ["%.3f" % r["q"][i] for i in idx] + [st[0], st[1]])
 write("conv", rows)
-print("--- conv"); print(open("../report/tab_conv.tex").read())
+print("--- conv"); print(open("../report/long_version/tab_conv.tex").read())
 
 # Table: rank-r probes, error of one-step shrinkage (measured threshold) against (s + 2/r)(m+n)/N (Proposition 3')
 r = json.load(open("results_risk.json")); Ns = r["Ns"]; s_ = len(r["sv"]); mn = r["m"] + r["n"]
@@ -163,4 +163,4 @@ for N in (1600, 2500, 4000, 6400, 10000):
     i = Ns.index(N)
     rows.append(["%d" % N] + ["%.3f & %.3f" % (r[k]["flip"][i], (s_ + c) * mn / N) for k, c in (("dense", 0.0), ("rank4", 0.5), ("rank1", 2.0))])
 write("rankr", rows)
-print("--- rankr"); print(open("../report/tab_rankr.tex").read())
+print("--- rankr"); print(open("../report/long_version/tab_rankr.tex").read())

@@ -1,20 +1,43 @@
 # Optimization-project
 
 Final project (Optimization for Data Science, Autumn 2026):
-**Zeroth-order gradient estimation as low-rank matrix regression** — the zeroth-order (ZO) estimate of EGGROLL
-is the least-squares solution of the regression y_j = <E_j, G>. Ridge only rescales it; lasso does not help; one
-nuclear-norm shrinkage step cuts the relative error from d/N to about s(m+n)/N (oracle: (s+1)/N), and the full
-nuclear-norm solve does better when the slopes are exact. ZO-SGD converges with the ZO estimate and with Algorithm 1
-(linearly under PL); one-step shrinkage can stall; a sample-split variant converges provably. A better estimate speeds
-up training only in a narrow window.
+**Zeroth-order gradient estimation as low-rank matrix regression.**
 
-- `report/report.pdf` — the final report (main text, references, appendix). Source: `report/report.tex`, `report/appendix.tex`.
-  Main text: 5 pages (references not counted); details of the algorithm, proofs and experiments are in the appendix.
+The zeroth-order (ZO) estimate of EGGROLL is a crude least-squares solution of the regression y_j = <E_j, G>
+(slopes y_j, probes E_j, gradient G of a d x d weight matrix).
+
+- One experiment: ridge and lasso penalties do not help; the nuclear-norm penalty (and the rank constraint) recovers
+  a rank-s gradient exactly.
+- Proposition 1: 4s(d-s) slopes determine a gradient of rank s (error 0 instead of d^2/N).
+- Theorem 1: ZO-SGD with this estimate is gradient descent at 8s(d-s) function evaluations per step, whatever the
+  curvature; the naive method needs up to 2d^2 (sharp for F = 1/2 ||W - W*||^2).
+- Limitation: the d^2 is a worst case. If the curvature has low rank too (a layer trained on s examples), the naive
+  method is already of order sd.
+
+Files:
+
+- `report/report.pdf` — the final report: main text 5 pages, then references and appendix (proofs, experiment).
+  Source: `report/report.tex`, `report/appendix.tex`.
+- `report/long_version/` — the earlier, longer version (one-SVD shrinkage for small N and noisy slopes, more
+  theorems and experiments). Its sections "Method" and "Reproduce (long version)" are below.
+- `rank_one_note/` — our note on rank-one probes, rewritten for a square d x d matrix, fixed d and finite N.
 - `code/` — all experiments (numpy; scikit-learn for the data; matplotlib for the figures).
 - `lectures/` — course lecture notes (also public on the course website, https://mateodd25.github.io/opti-ds/).
 - `prior_notes/` — our earlier draft and notes that this project starts from.
 
-## Method
+## Reproduce (final report)
+
+```
+cd code
+python3 exp_square.py     # the experiment: five estimators, ZO-SGD, cost against d   (~15 min, writes results_square.json)
+python3 fig_square.py     # report/fig_square.pdf, report/tab_sq_*.tex, report/numbers.tex
+cd ../report && pdflatex report && pdflatex report
+```
+
+The table "beyond the assumptions" (noisy slopes, a real gradient) uses `results_penalties.json` from
+`exp_penalties.py` (below).
+
+## Method (long version)
 
 `code/shrink.py` holds Algorithm 1 (one nuclear-norm-type shrinkage step of the ZO estimate): the ZO estimate, the noise level,
 the empirical null by sign flips, the spectral step (optimal singular-value shrinkage) and the bulk step
@@ -23,7 +46,7 @@ data-driven weight (no spectral step). It also has the error formula of Theorem 
 Allen et al. used for comparison. `code/exp_penalties.py` compares one proximal step of ridge, lasso and the nuclear
 norm with the full nuclear-norm solve (FISTA).
 
-## Reproduce
+## Reproduce (long version)
 
 Each script writes a `results_*` file; `figs.py` and `tables.py` then build every figure and table.
 
@@ -46,9 +69,9 @@ python3 exp_nn_eb_smallN.py        # Table 13: training inside the window (N = 6
 python3 exp_nn.py                  # smaller network, true finite differences
 python3 check_fd.py                # finite differences vs exact slopes
 python3 check_descent_formulas.py  # Monte Carlo checks of Appendix A (prints only)
-python3 figs.py                    # writes report/fig_*.pdf
-python3 tables.py                  # writes report/tab_*.tex
-cd ../report && pdflatex report && pdflatex report
+python3 figs.py                    # writes report/long_version/fig_*.pdf
+python3 tables.py                  # writes report/long_version/tab_*.tex
+cd ../report/long_version && pdflatex report && pdflatex report
 ```
 
 Not used in the current report (earlier version with one weight per layer): `exp_nn_eb.py`,
