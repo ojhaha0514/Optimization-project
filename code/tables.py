@@ -144,3 +144,14 @@ if "B" in p:
     write("pen_real", rows)
     print("--- pen_real"); print(open("../report/tab_pen_real.tex").read())
 print("--- pen"); print(open("../report/tab_pen.tex").read())
+
+# Table: convergence experiment (exp_convergence.py): efficiency q = a^2/b along the runs
+cv = json.load(open("results_convergence.json"))
+cols = [0, 5, 10, 20, 40, 80, 119]
+rows = []
+for key, lab in [("zo", "ZO estimate"), ("one", "one-step shrinkage"), ("alg1", "Algorithm 1"), ("split", "split (Proposition~\\ref{prop:split})")]:
+    r = cv[key]; idx = [r["t"].index(t) for t in cols]
+    st = ["--" if x is None else "%d" % x for x in r["steps"]]
+    rows.append([lab, "%g" % round(r["eta"], 4)] + ["%.3f" % r["q"][i] for i in idx] + [st[0], st[1]])
+write("conv", rows)
+print("--- conv"); print(open("../report/tab_conv.tex").read())
