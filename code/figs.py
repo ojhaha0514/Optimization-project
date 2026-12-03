@@ -57,7 +57,7 @@ if "1" in which:   # -----------------------------------------------------------
     ax.text(480, 1.04, "noise edge", ha="right", va="bottom", color=INK2, fontsize=6.8)
     ax.text(2.6, sv[1] + 0.03, "the two directions of $G$", ha="left", va="bottom", fontsize=6.8)
     ax.text(3.0, 0.42, "noise", ha="left", va="center", color=INK2, fontsize=6.8)
-    fig.savefig("../report/fig_idea.pdf")
+    fig.savefig("../report/long_version/fig_idea.pdf")
     print("fig 1: ES error %.2f, after shrinkage %.3f, top singular values / edge" % (e0, e1), np.round(sv[:4], 2))
 
 if "2" in which:   # ------------------------------------------------------------- Figure 2: error against N, and the penalties
@@ -95,7 +95,7 @@ if "2" in which:   # -----------------------------------------------------------
         title(a, lab)
     for a in ax:
         a.set_xlabel("number of probes $N$", labelpad=1)
-    fig.tight_layout(pad=0.3, w_pad=0.9); fig.savefig("../report/fig_risk.pdf")
+    fig.tight_layout(pad=0.3, w_pad=0.9); fig.savefig("../report/long_version/fig_risk.pdf")
     print("fig 2 written")
 
 if "P" in which:   # ------------------------------------------------------------- appendix figure: probe types
@@ -114,7 +114,7 @@ if "P" in which:   # -----------------------------------------------------------
     a.set_ylim(0.55, 2.7); a.set_ylabel("top singular value / edge"); title(a, "(b) size of the noise")
     for a in ax:
         a.set_xlabel("number of probes $N$", labelpad=1)
-    fig.tight_layout(pad=0.3, w_pad=0.9); fig.savefig("../report/fig_probes.pdf")
+    fig.tight_layout(pad=0.3, w_pad=0.9); fig.savefig("../report/long_version/fig_probes.pdf")
     print("appendix probe figure written")
 
 if "3" in which:   # ------------------------------------------------------------- Figure 3: a real gradient, and descent
@@ -169,7 +169,7 @@ if "3" in which:   # -----------------------------------------------------------
     a.set_ylim(2e-3, 1.2); a.set_xlim(-3, 122); a.set_xlabel("step", labelpad=1); a.set_ylabel("efficiency $q=a^2/b$")
     a.legend(loc="lower left", handlelength=1.6, labelspacing=0.12, borderaxespad=0.1, fontsize=6.0, ncol=1)
     title(a, "(d) efficiency")
-    fig.tight_layout(pad=0.3, w_pad=0.9); fig.savefig("../report/fig_real.pdf")
+    fig.tight_layout(pad=0.3, w_pad=0.9); fig.savefig("../report/long_version/fig_real.pdf")
     print("fig 3 written")
 
 if "A" in which:   # ------------------------------------------------------------- appendix figure: decaying spectrum
@@ -180,5 +180,5 @@ if "A" in which:   # -----------------------------------------------------------
         a.semilogy(st, c, color=col, ls=ls, lw=lw, label=lab)
     a.set_ylim(0.2, 1.1); a.set_yticks([0.2, 0.3, 0.5, 1.0]); a.set_yticklabels(["0.2", "0.3", "0.5", "1"]); a.set_xlabel("step", labelpad=1); a.set_ylabel("loss / initial loss")
     a.legend(loc="upper right", handlelength=1.8, labelspacing=0.2)
-    fig.tight_layout(pad=0.3); fig.savefig("../report/fig_decaying.pdf")
+    fig.tight_layout(pad=0.3); fig.savefig("../report/long_version/fig_decaying.pdf")
     print("appendix figure written")

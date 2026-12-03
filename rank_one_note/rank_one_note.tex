@@ -1,0 +1,694 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,enumitem,float}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.4em}
+\newtheorem{theoremx}{Theorem}
+\newtheorem*{theoremA}{Theorem A}
+\newtheorem*{theoremB}{Theorem B}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\nuh}{\widehat\nu}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\rank}{rank}
+\makeatletter
+\newcommand\tabin[1]{\@@input #1.tex }
+\makeatother
+
+\begin{document}
+\sloppy
+\begin{center}
+{\Large\bfseries Rank-One Spectral Gradient Estimation:\\ Finite-Sample Risk and Optimization}\\[0.4em]
+{\large Square $d\times d$ matrices, a fixed dimension $d$, and a finite probe budget $N$}
+\end{center}
+
+\textbf{Abstract.} We analyze a single spectral shrinkage step applied to rank-one Gaussian-product gradient observations of a square $d\times d$ weight matrix. Its threshold is computed from the same observations and a sketch formed with independent random signs; the algorithm does not know the gradient rank. Throughout, the dimension $d$ is a fixed constant and the number of probes $N$ is finite: no statement lets $d$ or $N$ tend to infinity. We prove an explicit finite-sample relative-error bound $\delta_N(d,s)$, retaining the additional remainder caused by the product probes. This bound gives stationarity guarantees for general lower-bounded smooth objectives and linear function-gap guarantees under a Polyak--{\L}ojasiewicz condition. For each fixed $d$ we state the exact finite-$N$ condition under which these guarantees improve on raw EGGROLL at the same probe budget, and we evaluate it. With the present constants and gradient rank $s=1$, the bound is informative ($\delta_N\le1/4$) from about $N=2.4\cdot10^6$ probes when $d=64$ to $N=1.4\cdot10^8$ when $d=4096$, and it improves on the raw certificate only for $d\ge4096$ and $N$ of order $10^9$ probes per step. We also prove finite-difference robustness and a nonquadratic PL counterexample to unconditional acceleration. All proofs and constants appear below.
+
+\section{Rank-one observations and the precise Method A}
+Let $W\in\R^{d\times d}$ and $G=\nabla f(W)$, where the dimension $d\ge1$ is fixed. All matrix norms without a subscript are Frobenius norms. Every probe in this note has the factorized form
+\begin{equation}\label{eq:probes}
+E_j=a_jb_j^\top,\qquad a_j,\,b_j\sim N(0,I_d),\qquad j=1,\dots,N,
+\end{equation}
+with all factors independent and $N\ge1$ finite. These are the rank-one perturbations of EGGROLL~[1]. Initially use exact slopes $y_j=\ip{E_j}{G}_F=a_j^\top Gb_j$; Section~\ref{sec:fd} extends the result to actual function evaluations. Define
+\begin{equation}\label{eq:data}
+Y=\frac1N\sum_jy_jE_j,\qquad \nuh^2=\frac1{N^2}\sum_jy_j^2,\qquad Z=\frac1N\sum_j\epsilon_jy_jE_j,
+\end{equation}
+where the $\epsilon_j$ are independent symmetric signs, independent of the probes. With $b=2\sqrt d$, set
+\begin{equation}\label{eq:edge}
+h=\max\{b\nuh,\ \|Z\|_\op\}.
+\end{equation}
+For an SVD $Y=\sum_it_iu_iv_i^\top$, \textbf{Method A} is
+\begin{equation}\label{eq:methodA}
+U=\sum_ip_h(t_i)\,u_iv_i^\top,\qquad p_h(t)=\begin{cases}\sqrt{t^2-h^2},&t>h,\\ 0,&0\le t\le h.\end{cases}
+\end{equation}
+Use $p_0(t)=t$ when $h=0$. This is the pure spectral rule with zero subthreshold weights, using the empirical edge already specified for factorized probes in the previous draft. For a square matrix the aspect ratio is $1$, so the lower edge of the general rule vanishes and the scalar profile is $\sqrt{(t^2-h^2)_+}$; it comes from Gaussian spectral shrinkage~[3]. Its risk is proved here for the product observations themselves. No Gaussian optimality claim is transferred to this different distribution.
+
+\textbf{What the algorithm knows.} It uses $d$, $N$, the observed slopes and probes, and the internal signs. It uses neither the true rank, the singular vectors, nor $\|G\|_F$. There is no probe splitting or extra function call for the threshold. The positive bulk-weight version of the earlier algorithm is a different update and is not covered by the pure-spectral conclusions below.
+
+\section{Theorem A: finite-sample error for the actual observations}\label{sec:thmA}
+The following constants are deterministic and explicit; once $d$, $s$ and $N$ are given they are numbers. They are conservative sufficient bounds, rather than fitted parameters. For an \emph{analysis} rank bound $1\le s\le d$, put
+\begin{equation}\label{eq:consts}
+\begin{aligned}
+k&=\min\{2s,d\}, & D_s&=(2s+4)d-s^2+3,\\
+B&=4d+2\sqrt{2\pi d}+2, & J&=8d+3\sqrt{2\pi d}+2,\\
+\mathcal R_N&=\frac{32d^2(d+1)}{N^2}, & \mathcal H_N&=\frac{4d}N+A_{d,N},\\
+\mathcal P_N&=\mathcal H_N+\Big(\sqrt{B/N}+\sqrt{\mathcal R_N}\Big)^2, & \mathcal T_N&=\frac JN+2d\sqrt{\frac{\mathcal R_N}N}+\mathcal R_N .
+\end{aligned}
+\end{equation}
+The edge-moment coefficient is
+\begin{equation}\label{eq:Acoef}
+\begin{gathered}
+A_{d,N}=\frac{12(d+2)(\lambda+1)+12}{N}+\frac{8M_N^2(\lambda^2+2\lambda+2)}{9N^2},\\
+\lambda=\log(2d),\qquad t_N=\log\{4N^3(d+2)^4\},\qquad M_N=2(t_N+1)\big(\sqrt d+\sqrt{2t_N}\big)^2 .
+\end{gathered}
+\end{equation}
+
+\begin{theoremA}[Relative error without a rank input]
+For every fixed $d$, every finite $N$ and every fixed $G\in\R^{d\times d}$ with $\rank(G)\le s$, the actual estimator \eqref{eq:data}--\eqref{eq:methodA} satisfies
+\begin{equation}\label{eq:thmA}
+\boxed{\ \E\|U-G\|_F^2\le\delta_N\|G\|_F^2,\qquad \delta_N=\delta_N(d,s)=\Big(\sqrt{D_s/N}+\sqrt{8k\mathcal P_N}+\sqrt{\mathcal T_N}\Big)^2 .\ }
+\end{equation}
+The expectation includes every probe and sign. No singular-value gap, known rank, independent threshold sample, or asymptotic approximation is required. The estimator is identical for every choice of $s$ used to state its guarantee.
+\end{theoremA}
+
+\textbf{Proof mechanism.} Rotate to the true singular spaces only in the analysis and write $Y=A+X$, where $\rank(A)\le2s$ and $X$ lies in the block orthogonal to both signal spaces. Exact rank-one moments give $\E\|A-G\|_F^2\le D_s\|G\|_F^2/N$. Conditional on the appropriate Gaussian factors, construct the exact identity $X=\nuh\Gamma+R$, where $\Gamma$ is an auxiliary Gaussian matrix independent of the conditioned scale. A self-normalized fourth-moment calculation proves $\E\|R\|_F^2\le\mathcal R_N\|G\|_F^2$. Singular-value interlacing controls the top $k$ coefficients and the entire residual noise tail. An independent-sign matrix Bernstein calculation bounds $\E h^2$ by $\mathcal H_N\|G\|_F^2$. Appendices~\ref{app:A} and~\ref{app:B} give every step.
+
+\textbf{Why the remainder matters.} The leading low-rank contribution is of order $sd\log d/N$, but $\mathcal R_N$ and the cross term in $\mathcal T_N$ remain in the bound at every finite $N$. We do not claim the order $sd/N$ for this unchanged threshold. In particular, the proof never assumes $h\ge\|Y-G\|_\op$; a single sign sketch does not supply that pathwise inequality. The auxiliary Gaussian matrix in the proof does not change the rank-one probe law.
+
+\section{Theorem B: optimization and equal-budget comparison}\label{sec:thmB}
+Assume $f:\R^{d\times d}\to\R$ is lower bounded, globally $L$-smooth in Frobenius norm, and $\rank\nabla f(W)\le s$ at every attainable iterate. This last condition holds, for example, if the rank bound holds for every $W$; low rank only at initialization is insufficient. Let $f_\star=\inf_Wf(W)>-\infty$ and $\Delta_0=f(W_0)-f_\star$, with deterministic $W_0$. At each step use fresh probes and signs, independent of the past $\mathcal F_t$. Conditional expectation $\E_t=\E[\,\cdot\mid\mathcal F_t]$ averages over \emph{all} current algorithmic randomness, including the same-data threshold.
+
+\begin{theoremB}[A strict comparison of convergence guarantees]
+Let $D=d^2+4d+3=(d+1)(d+3)$ and $\kappa_N=1+D/N$. For exact slopes, use $W_{t+1}=W_t-U_t/L$ for Method A and $W_{t+1}=W_t-Y_t/(L\kappa_N)$ for raw EGGROLL. If $\delta_N<1$, the respective coefficients are
+\begin{equation}\label{eq:q}
+q_A=1-\delta_N,\qquad q_R=\frac1{\kappa_N}=\frac N{N+D}.
+\end{equation}
+For either method, with its corresponding $q$,
+\begin{equation}\label{eq:stat}
+\frac1T\sum_{t=0}^{T-1}\E\|\nabla f(W_t)\|_F^2\le\frac{2L\Delta_0}{qT}.
+\end{equation}
+If additionally $\|\nabla f(W)\|_F^2\ge2\mu(f(W)-f_\star)$, $0<\mu\le L$, then
+\begin{equation}\label{eq:pl}
+\E[f(W_T)-f_\star]\le(1-\mu q/L)^T\Delta_0 .
+\end{equation}
+At the same $N$, Method A has a strictly smaller stationarity constant and PL contraction factor precisely when
+\begin{equation}\label{eq:improve}
+\boxed{\ \delta_N<\frac D{N+D}\ }.
+\end{equation}
+\end{theoremB}
+The proof uses the exact rank-one identities $\E_tY_t=G_t$ and $\E_t\|Y_t\|_F^2=\kappa_N\|G_t\|_F^2$. For Method A, smoothness gives
+\[
+f(W-U/L)\le f(W)-\frac{\|G\|_F^2}{2L}+\frac{\|U-G\|_F^2}{2L}.
+\]
+Apply Theorem A conditionally and telescope, or use PL. This generic descent step is standard; the substantive estimator-specific input is Theorem A. Appendix~\ref{app:C} includes the full conditional argument and the optimized raw step. The comparison orders these upper bounds, not actual trajectories.
+
+\begin{corollary}[Fixed $d$, finite $N$]\label{cor:fixed}
+Fix $d$ and $s$, and write $\delta_N=C_N/N$. Then $C_N=\big(\sqrt{D_s}+\sqrt{8kN\mathcal P_N}+\sqrt{N\mathcal T_N}\big)^2$ is explicit, and for every finite $N$
+\[
+C_N\ \ge\ C_\infty(d,s):=\Big(\sqrt{D_s}+\sqrt{8k\big(4d+12(d+2)(\lambda+1)+12+B\big)}+\sqrt J\Big)^2 .
+\]
+(i) If $N\ge4C_N$, i.e.\ $\delta_N\le1/4$, then $q_A\ge3/4$, $\frac1T\sum_{t<T}\E\|\nabla f(W_t)\|_F^2\le\frac{8L\Delta_0}{3T}$, and under PL $\E[f(W_T)-f_\star]\le(1-\frac{3\mu}{4L})^T\Delta_0$.
+(ii) The improvement \eqref{eq:improve} holds at this $N$ if and only if $C_N<D$ and $N>C_ND/(D-C_N)$. It holds at no $N$ if $C_\infty(d,s)\ge D$.
+\end{corollary}
+Appendix~\ref{app:D} proves the corollary and evaluates it exactly (no simulation). Table~\ref{tab:main} shows the outcome: with the present constants, $\delta_N\le1/4$ needs millions of probes per step even for $d=64$, and the certified improvement over raw EGGROLL appears only for $d\ge4096$ and $N$ of order $10^9$. For $d\le2048$ and $s=1$, the inequality $C_\infty(d,1)\ge D$ rules it out at every $N$. The dominant part of $C_N$ is $8k\cdot12(d+2)(\lambda+1)$, from the sign-sketch edge moment~\eqref{eq:Acoef}; it exceeds the low-rank term $D_s\approx(2s+4)d$ by a factor of about $200$ to $300$ for $64\le d\le4096$ and $s=1$. These thresholds therefore measure the conservatism of the constants, not a property of Method A.
+
+\begin{table}[h]
+\centering\small
+\caption{Smallest finite $N$ at which the bound is informative ($\delta_N\le1/4$) and at which it certifies an improvement over raw EGGROLL \eqref{eq:improve}, for a fixed $d\times d$ matrix. Exact evaluation of \eqref{eq:consts}--\eqref{eq:thmA}; ``never'': $C_\infty(d,s)\ge D$. Full table in Appendix~\ref{app:D}.}\label{tab:main}
+\begin{tabular}{rrcccc}
+\toprule
+ & & \multicolumn{2}{c}{$s=1$} & \multicolumn{2}{c}{$s=2$}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+$d$ & $D=(d+1)(d+3)$ & $\delta_N\le1/4$ from & improvement from & $\delta_N\le1/4$ from & improvement from\\
+\midrule
+\tabin{tab_main}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Function evaluations and the limits of acceleration}\label{sec:fd}
+An exact directional derivative is not a function evaluation. For a genuine zeroth-order implementation use a deterministic radius sequence $\sigma_t>0$ and
+\begin{equation}\label{eq:fdslope}
+y_j^{\sigma_t}=\frac{f(W_t+\sigma_tE_j)-f(W_t-\sigma_tE_j)}{2\sigma_t},\qquad\sigma_t>0,
+\end{equation}
+and recompute \emph{every} quantity in \eqref{eq:data}--\eqref{eq:methodA} from these same values. This costs exactly $2N$ evaluations per iteration.
+
+\textbf{Finite-difference guarantee.} Appendix~\ref{app:E} proves, using only $L$-smoothness,
+\begin{equation}\label{eq:fdrisk}
+\big(\E_t\|U_t^{\sigma_t}-G_t\|_F^2\big)^{1/2}\le\sqrt{\delta_N}\,\|G_t\|_F+LK_{\mathrm{fd}}\sigma_t,
+\end{equation}
+where $K_{\mathrm{fd}}=K_{\mathrm{fd}}(d,N)$ is explicit in that appendix and does not require the gradient rank. For any $\lambda>0$ with $q_\sigma=1-(1+\lambda)\delta_N>0$, put $c_\lambda=(1+\lambda^{-1})L^2K_{\mathrm{fd}}^2$. Method A at step $1/L$ satisfies
+\begin{align}
+\frac1T\sum_{t<T}\E\|G_t\|_F^2&\le\frac{2L\Delta_0+c_\lambda\sum_{t<T}\sigma_t^2}{q_\sigma T},\label{eq:fdstat}\\
+\E[f(W_T)-f_\star]&\le\rho^T\Delta_0+\frac{c_\lambda}{2L}\sum_{t<T}\rho^{T-1-t}\sigma_t^2,\qquad\rho=1-\mu q_\sigma/L,\label{eq:fdpl}
+\end{align}
+where the second inequality also assumes PL. Fixed radii give the displayed error floor; square-summable radii give $O(1/T)$ stationarity. Under PL, geometric radius squares decaying faster than $\rho^t$ preserve a linear function-gap rate. If $\delta_N\le1/4$, choose $\lambda=1$, $\sigma\le\varepsilon/(\sqrt8LK_{\mathrm{fd}})$, and $T\ge\max\{1,8L\Delta_0/\varepsilon^2\}$. Then the expected squared gradient norm of a uniform output iterate is at most $\varepsilon^2$. Together with Corollary~\ref{cor:fixed}, this gives the same fixed-$d$, finite-$N$ budget also for noiseless function evaluations.
+
+\begin{proposition}[Actual acceleration can fail on a nonquadratic PL function]\label{prop:counter}
+For unit vectors $u,v\in\R^d$ and $0<\gamma<1$, let
+\begin{equation}\label{eq:counter}
+f(W)=\frac{(u^\top Wv)^2}2+\gamma\,[1-\cos(u^\top Wv)].
+\end{equation}
+This is nonquadratic, globally $L$-smooth with $L=1+\gamma$, PL with $\mu=1-\gamma$, and has gradient rank at most one everywhere. For $N=1$, empirical-edge Method A returns $U=0$ for every realization and remains at $W_0$. If $f(W_0)>0$, raw EGGROLL with the same probe budget instead satisfies
+\[
+\E f(W_T^R)\le(1-\mu/(9L))^Tf(W_0)<f(W_T^A)\qquad(T\ge1)
+\]
+at step $1/(9L)$ for exact slopes. With actual central differences at any fixed radius, raw step $\mu^2/(9L^3)$ gives $\E f(W_T^R)\le(1-\mu^4/(9L^4))^Tf(W_0)<f(W_T^A)$.
+\end{proposition}
+The key point is $Z=\epsilon_1Y$ at $N=1$, so $h\ge\|Y\|_\op$ and every coefficient is discarded. Appendix~\ref{app:C} proves the raw rates, smoothness and PL. This counterexample is outside the positive-descent regime of Theorem B; it rules out unconditional acceleration even under persistent rank-one structure.
+
+\section{Scope, relation to earlier work, and conclusion}
+\textbf{What is specific to this analysis.} Theorems A--B concern the actual Gaussian-product observations, an empirical threshold formed from the same sample, and an update that does not know the true gradient rank. The proof resolves their dependence through a conditional block coupling, an explicit self-normalized remainder, a sign-edge moment bound, and a bound on the total retained noise spectrum. Low gradient rank enters the optimization certificate through $D_s$ and $k$, not through an oracle rank truncation performed by the algorithm. Every statement holds at the fixed dimension $d$ and the finite budget $N$ actually used.
+
+\textbf{Relation to established results.} EGGROLL uses low-rank perturbations~[1]; the finite-population variance of its raw estimator is already analyzed by Kaya and Hashemi~[2]. We rederive its rank-one case as the comparison baseline, not as a new estimator theorem. Gaussian optimal shrinkage~[3], one-pass structured estimation~[4], and nuclear-norm estimation~[5] supply established statistical context. Allen et al.~[6] study low-rank gradient recovery for optimization using matrix-sensing methods. General descent from relative error is also established in biased-compression analysis~[7]. Our argument therefore does not present the idea ``better estimation can improve convergence'' as a contribution. The technical result is the explicit guarantee for the particular rank-one, same-data estimator specified here. A literature-priority claim would require a separate exhaustive comparison.
+
+\textbf{What remains open.} At a fixed $d$ and a finite $N$, the present constants make $\delta_N\le1/4$ require $N$ between about $2.4\cdot10^6$ ($d=64$) and $1.4\cdot10^8$ ($d=4096$) for $s=1$, and they certify an improvement over raw EGGROLL only for $d\ge4096$ and $N$ of order $10^9$ (Table~\ref{tab:main}); at budgets of $10^6$ probes or fewer the bound exceeds $1$ for every $d\ge64$ (Table~\ref{tab:budgets}). Most of the loss comes from the sign-sketch edge moment, whose leading coefficient $12(d+2)(\log2d+1)$ exceeds the Gaussian edge $b^2=4d$ by a factor of order $3\log d$, multiplied by the factor $8k$ of the rank-$k$ part. Sharper constants are the main open problem. Theorem B compares sufficient upper bounds, not a lower bound on raw EGGROLL, a universal ordering of actual function values, or wall-clock performance. Computation of the sign sketch and spectral shrinkage has a cost even though it uses no extra evaluations. Additive measurement noise, approximate gradient rank, the positive-bulk update, and persistent structure in a particular neural-network trajectory require further analysis. The present finite-difference results assume noiseless function values and specify the radius error explicitly.
+
+\textbf{Conclusion.} For a fully specified rank-one Method A on a fixed $d\times d$ matrix, low-rank gradient structure can improve a finite-sample optimization certificate without supplying the rank to the algorithm. This improvement holds under the checkable condition \eqref{eq:improve} at the chosen $N$, which Corollary~\ref{cor:fixed} and Table~\ref{tab:main} evaluate; with the present constants it requires large $d$ and $N$. The nonquadratic PL example proves that the same shrinkage rule can fail completely outside that condition.
+
+\section*{References}
+{\small
+\begin{enumerate}[label={[\arabic*]},leftmargin=2.2em,itemsep=1pt]
+\item B. Sarkar et al. \emph{Evolution Strategies at the Hyperscale.} arXiv:2511.16652, 2025; version 2, 2026.
+\item E. C. Kaya and A. Hashemi. \emph{EGGROLL, Unrolled: Understanding and Improving Low-Rank Evolution Strategies at Scale.} arXiv:2609.10980, 2026.
+\item M. Gavish and D. L. Donoho. \emph{Optimal Shrinkage of Singular Values.} IEEE Trans.\ Inf.\ Theory 63(4):2137--2152, 2017.
+\item Y. Plan, R. Vershynin and E. Yudovina. \emph{High-dimensional estimation with geometric constraints.} Information and Inference 6(1):1--40, 2017.
+\item V. Koltchinskii, K. Lounici and A. B. Tsybakov. \emph{Nuclear-norm penalization and optimal rates for noisy low-rank matrix completion.} Ann.\ Statist.\ 39(5):2302--2329, 2011.
+\item S. Allen, C. Cherry, A. Eck, S. Becker and D. McKenzie. \emph{Gradient-Free Optimization for Matrix Functions.} arXiv:2609.03170, 2026.
+\item A. Beznosikov, S. Horv\'ath, P. Richt\'arik and M. Safaryan. \emph{On Biased Compression for Distributed Learning.} JMLR 24(276):1--50, 2023.
+\item J. A. Tropp. \emph{User-Friendly Tail Bounds for Sums of Random Matrices.} Found.\ Comput.\ Math.\ 12:389--434, 2012, Theorem 6.1.
+\item R. Vershynin. \emph{High-Dimensional Probability.} Cambridge University Press, 2018, Chapters 5 and 7.
+\end{enumerate}}
+
+\newpage
+\appendix
+\section{Empirical-edge moment: complete proof}\label{app:A}
+The main text ends on page 5. The appendices prove every estimator-specific probability bound, finite-sample risk bound, optimization consequence, finite-difference guarantee and counterexample used there, for a fixed $d$ and a finite $N$. We explicitly state the standard matrix Bernstein and Gaussian comparison/concentration inputs when applying them. No assumption of dense observation matrices is made anywhere below.
+
+\subsection{An explicit operator-norm moment bound for the sign sketch}
+Let $d\ge1$, $N\ge1$, $G\in\R^{d\times d}$, and $a_j,b_j\sim N(0,I_d)$ be mutually independent. Independently draw signs $\epsilon_j\in\{-1,1\}$ with equal probabilities. Write
+\[
+q=\|G\|_F^2,\qquad X_j=(a_j^\top Gb_j)\,a_jb_j^\top,\qquad Z=N^{-1}\sum_{j=1}^N\epsilon_jX_j,\qquad K=(d+2)^2 .
+\]
+For $q=0$, every matrix above is zero. For $q>0$, define deterministic quantities
+\[
+\ell=\log(2d),\qquad t=\log(4N^3K^2),\qquad M=2(t+1)\big(\sqrt d+\sqrt{2t}\big)^2,\qquad H=\ell^2+2\ell+2,
+\]
+\[
+A_{d,N}=\frac{12(d+2)(\ell+1)+12}{N}+\frac{8M^2H}{9N^2}.
+\]
+Then
+\begin{equation}\label{A1}
+\E\|Z\|_\op^2\le A_{d,N}\|G\|_F^2. \tag{A.1}
+\end{equation}
+In particular, for $\nuh^2=N^{-2}\sum_j(a_j^\top Gb_j)^2$ and $h=\max\{2\sqrt d\,\nuh,\ \|Z\|_\op\}$, one has
+\begin{equation}\label{A2}
+\E h^2\le\Big\{\frac{4d}N+A_{d,N}\Big\}\|G\|_F^2. \tag{A.2}
+\end{equation}
+The estimator need not know the rank or Frobenius norm of $G$.
+
+\emph{Proof.} We prove every moment and truncation estimate used in the application of matrix Bernstein.
+
+\textbf{Second moments.} For a standard Gaussian vector $a$ and deterministic vector $v$, coordinatewise fourth moments give
+\[
+\E[(a^\top v)^2aa^\top]=\|v\|^2I+2vv^\top .
+\]
+Indeed, the $(i,k)$ entry equals $\sum_{u,w}v_uv_w(\delta_{uw}\delta_{ik}+\delta_{ui}\delta_{wk}+\delta_{uk}\delta_{wi})$. Condition first on $b$, apply this identity with $v=Gb$, and use $\E[\|b\|^2bb^\top]=(d+2)I_d$. This yields
+\[
+\E[XX^\top]=(d+2)(qI_d+2GG^\top),\qquad \E[X^\top X]=(d+2)(qI_d+2G^\top G).
+\]
+Therefore both operator norms are at most $3(d+2)q$, and tracing either equality shows $\E\|X\|_F^2=Kq$.
+
+\textbf{Fourth moment.} By orthogonal invariance, for every deterministic $v\in\R^d$,
+\[
+\E_a[(a^\top v)^4\|a\|^4]=\|v\|^4\E[a_1^4(a_1^2+V)^2]=3(d+4)(d+6)\|v\|^4,
+\]
+where $V=\sum_{i=2}^da_i^2$ is independent of $a_1$. The last equality follows from $\E a_1^4=3$, $\E a_1^6=15$, $\E a_1^8=105$, $\E V=d-1$ and $\E V^2=(d-1)(d+1)$: $105+30(d-1)+3(d-1)(d+1)=3(d+4)(d+6)$. For $\mathsf B=G^\top G$, polar coordinates $b=\mathsf R\omega$, with $\mathsf R$ independent of the uniform sphere vector $\omega$, give
+\[
+\E_b[\|Gb\|^4\|b\|^4]=(d+4)(d+6)\{(\tr\mathsf B)^2+2\tr(\mathsf B^2)\}.
+\]
+To verify this formula, Gaussian fourth moments give $\E(b^\top\mathsf Bb)^2=(\tr\mathsf B)^2+2\tr(\mathsf B^2)$. Also $\E\mathsf R^4=d(d+2)$ and $\E\mathsf R^8=d(d+2)(d+4)(d+6)$, by the chi-square moment-generating function $(1-2u)^{-d/2}$. Dividing the first identity by $\E\mathsf R^4$ determines $\E(\omega^\top\mathsf B\omega)^2$; multiplying by $\E\mathsf R^8$ proves the displayed formula. Consequently,
+\[
+\E\|X\|_F^4=3(d+4)^2(d+6)^2\{q^2+2\|G^\top G\|_F^2\}\le9(d+4)^2(d+6)^2q^2 .
+\]
+Since $(d+4)(d+6)\le4(d+2)^2$ for every integer $d\ge1$,
+\begin{equation}\label{A3}
+(\E\|X\|_F^4)^{1/2}\le12Kq. \tag{A.3}
+\end{equation}
+Convexity of $M\mapsto\|M\|_F^4$ implies $\E\|Z\|_F^4\le\E\|X\|_F^4$.
+
+\textbf{A high-probability truncation event.} Let $y=a^\top Gb$. If $\theta_i$ are the singular values of $G$, then orthogonal invariance and independent scalar Gaussian integration imply
+\[
+\E e^{uy}=\prod_i(1-u^2\theta_i^2)^{-1/2},\qquad|u|<\|G\|_\op^{-1}.
+\]
+At $u=(2\sqrt q)^{-1}$, the inequality $-\log(1-x)\le x/(1-x)$ gives $\log\E e^{uy}\le1/6$. Markov's inequality, applied to $y$ and $-y$, therefore yields
+\[
+\Pr\{|y|>2(t+1)\sqrt q\}\le2e^{1/6-(t+1)}\le2e^{-t}.
+\]
+For completeness, if $Q=\|a\|^2$, then for $0<u<1/2$,
+\[
+\log\E e^{u(Q-d)}=-du-\frac d2\log(1-2u)\le\frac{du^2}{1-2u}.
+\]
+Substitution of $u=\sqrt t/(\sqrt d+2\sqrt t)$ into Markov's inequality proves $\Pr\{Q>d+2\sqrt{dt}+2t\}\le e^{-t}$. Because $\sqrt{d+2\sqrt{dt}+2t}\le\sqrt d+\sqrt{2t}$, we have
+\[
+\Pr\{\|a\|>\sqrt d+\sqrt{2t}\}\le e^{-t},\qquad\Pr\{\|b\|>\sqrt d+\sqrt{2t}\}\le e^{-t}.
+\]
+Let $\mathcal A_j$ be the intersection of these three single-sample events, and $\mathcal A=\bigcap_{j=1}^N\mathcal A_j$. Then $\|X_j\|_\op\le M\sqrt q$ on $\mathcal A_j$, and
+\begin{equation}\label{A4}
+\Pr(\mathcal A^c)\le4Ne^{-t}=\frac1{N^2K^2}. \tag{A.4}
+\end{equation}
+
+\textbf{Matrix Bernstein and integration.} Define independent centered matrices $T_j=\epsilon_jX_j\mathbf 1_{\mathcal A_j}$ and $Z_0=N^{-1}\sum_jT_j$. Centering follows from the independent signs; in particular truncation creates no bias here. Their bounds are
+\[
+\|T_j/N\|_\op\le\mathsf R:=M\sqrt q/N,\qquad \max\Big\{\Big\|\sum_j\frac{\E(T_jT_j^\top)}{N^2}\Big\|_\op,\ \Big\|\sum_j\frac{\E(T_j^\top T_j)}{N^2}\Big\|_\op\Big\}\le v:=\frac{3(d+2)q}N.
+\]
+The variance inequalities use positive-semidefinite order: $\E(XX^\top\mathbf 1_{\mathcal A_j})\preceq\E(XX^\top)$, and the corresponding transpose inequality. The rectangular matrix Bernstein inequality states that independent centered matrices with these bounds satisfy
+\[
+\Pr\{\|Z_0\|_\op>x\}\le2d\,\exp\Big\{-\frac{x^2}{2(v+\mathsf Rx/3)}\Big\}.
+\]
+This is the rectangular dilation version of Tropp's bounded matrix Bernstein theorem ([8], Theorem 6.1). For each $u\ge0$, setting $x=\sqrt{2v(\ell+u)}+(2\mathsf R/3)(\ell+u)$ gives $\Pr\{\|Z_0\|_\op>x\}\le e^{-u}$. If $\mathsf E$ has the unit exponential law, tail integration implies
+\[
+\E\|Z_0\|_\op^2\le\E\Big[\sqrt{2v(\ell+\mathsf E)}+\frac{2\mathsf R}3(\ell+\mathsf E)\Big]^2\le4v(\ell+1)+\frac{8\mathsf R^2}9(\ell^2+2\ell+2).
+\]
+For the first inequality, the right-hand random variable stochastically dominates $\|Z_0\|_\op$: below its minimum the tail bound is trivial, and above its minimum invert the increasing displayed function of $u$. The second inequality is $(x+y)^2\le2x^2+2y^2$, together with $\E\mathsf E=1$ and $\E\mathsf E^2=2$.
+
+\textbf{Removing the truncation.} On $\mathcal A$, $Z=Z_0$. On its complement, Cauchy--Schwarz, (A.3), and (A.4) imply
+\[
+\E[\|Z\|_\op^2\mathbf 1_{\mathcal A^c}]\le(\E\|Z\|_F^4)^{1/2}\Pr(\mathcal A^c)^{1/2}\le\frac{12q}N .
+\]
+Adding this bound to the preceding integrated Bernstein bound proves (A.1). Finally, $\E\nuh^2=q/N$ by $\E y^2=q$. The pathwise inequality $\max\{u,v\}^2\le u^2+v^2$ for $u,v\ge0$ proves (A.2), with no independence assumption between the two terms defining the threshold. \qed
+
+\textbf{Size of the bound at fixed $d$.} For fixed $d$ the first term of $A_{d,N}$ is $12(d+2)(\log2d+1)/N$ and the second, $8M^2H/(9N^2)$, contains $M^2\approx4t^2(\sqrt d+\sqrt{2t})^4$ with $t=\log\{4N^3(d+2)^4\}$; it dominates for small $N$ and decays roughly like $\log^4N/N^2$. The exact formula should be used for finite-sample comparisons (Appendix~\ref{app:D}). It bounds the \emph{size} of the empirical edge. It does not assert that one realization of $\|Z\|_\op$ is an upper confidence bound for $\|N^{-1}\sum_jX_j-G\|_\op$.
+
+\section{Finite-sample risk with rank-one Gaussian probes}\label{app:B}
+Write $q=\|G\|_F^2$ and assume $1\le s\le d$ and $\rank(G)\le s$. Independently for $j=1,\dots,N$, draw $a_j,b_j\sim N(0,I_d)$, put $y_j=a_j^\top Gb_j$, and define
+\[
+Y=N^{-1}\sum_jy_ja_jb_j^\top,\qquad\nuh^2=N^{-2}\sum_jy_j^2,\qquad Z=N^{-1}\sum_j\epsilon_jy_ja_jb_j^\top,
+\]
+where the $\epsilon_j$ are independent Rademacher signs independent of all probes. Set $b=2\sqrt d$ and $h=\max\{b\nuh,\|Z\|_\op\}$. For an SVD $Y=\sum_it_iu_iv_i^\top$, the actual estimator is $U=\sum_ip_h(t_i)u_iv_i^\top$ with $p_h(t)=\sqrt{t^2-h^2}$ for $t>h$ and $p_h(t)=0$ for $0\le t\le h$. If $h=0$, the convention is $p_0(t)=t$. In particular, this is the pure spectral rule and contains no unspecified bulk weights.
+
+Let $\mathcal H_N$ be any deterministic bound already proved for this same random edge, namely $\E h^2\le\mathcal H_Nq$, and define $k$, $D_s$, $\mathcal R_N$, $B$, $J$, $\mathcal P_N$, $\mathcal T_N$ and $\delta_N$ as in \eqref{eq:consts}--\eqref{eq:thmA}. The claim is the unconditional, finite-sample bound
+\begin{equation}\label{B1}
+\E\|U-G\|_F^2\le\delta_N\|G\|_F^2. \tag{B.1}
+\end{equation}
+All constants are independent of the singular vectors and singular values of $G$. The estimator does not use $s$; $s$ indexes its guarantee. The proof below keeps the original probes and their signs on one probability space. No independence between $h$ and $Y$ is asserted.
+
+\subsection{Raw moments and the low-rank block decomposition}
+For a standard Gaussian vector $z\in\R^d$, $\E[\|z\|^2zz^\top]=(d+2)I_d$. Off-diagonal entries vanish by a sign symmetry, and a diagonal entry is $\E z_i^4+\sum_{j\ne i}\E z_i^2z_j^2=3+(d-1)=d+2$. Therefore, using independence of $a,b$,
+\[
+\E[(a^\top Gb)ab^\top]=G,\qquad\E[(a^\top Gb)^2\|a\|^2\|b\|^2]=(d+2)^2q .
+\]
+For the second identity, first condition on $a$, obtaining $(d+2)\|a\|^2\|G^\top a\|^2$, and apply the preceding Gaussian identity again. The first identity can also be written $\E[aa^\top Gbb^\top]=(\E aa^\top)G(\E bb^\top)=G$. Similarly, $\E y_j^2=\E\|G^\top a_j\|^2=q$. Independence across samples consequently gives
+\begin{equation}\label{B2}
+\E\|Y-G\|_F^2=\frac DNq,\qquad D=(d+2)^2-1=d^2+4d+3. \tag{B.2}
+\end{equation}
+Indeed, in the expansion of $\E\|Y\|_F^2$, the $N$ diagonal terms equal $(d+2)^2q$, and the $N(N-1)$ off-diagonal terms equal $q$.
+
+Suppose now $q>0$ and let $r=\rank(G)\le s$. Gaussian rotation invariance permits a change of orthonormal row and column coordinates such that
+\[
+G=\begin{pmatrix}\Theta&0\\0&0\end{pmatrix},\qquad a_j=(u_j,x_j),\qquad b_j=(v_j,z_j),\qquad y_j=u_j^\top\Theta v_j .
+\]
+Here $u_j,v_j\in\R^r$ and $x_j,z_j\in\R^{M}$, with $M=d-r$. All four Gaussian blocks are independent. Define
+\[
+X=N^{-1}\sum_jy_jx_jz_j^\top,\qquad A=Y-\begin{pmatrix}0&0\\0&X\end{pmatrix}.
+\]
+We henceforth identify $X$ with its zero-padded $d\times d$ version when adding it to $A$; its nonzero singular values are unchanged. The top $r$ rows of $A$ have rank at most $r$, and its remaining block has nonzero entries only in the first $r$ columns. Hence $\rank(A)\le\min\{2r,d\}\le k$.
+
+The matrix $X$ has mean zero. Conditional on all $y_j$, $\E[\|X\|_F^2\mid(y_j)_j]=\frac{M^2}{N^2}\sum_jy_j^2$. To verify this, each diagonal term has mean squared Frobenius norm $M^2y_j^2$, and every cross term has expectation zero because the independent $x_j,z_j$ are centered. As $\E y_j^2=q$, $\E\|X\|_F^2=M^2q/N$. The matrices $A-G$ and $X$ occupy disjoint blocks. Subtracting this identity from (B.2) yields
+\begin{equation}\label{B3}
+\E\|A-G\|_F^2=\frac{2rd-r^2+4d+3}Nq\le\frac{D_s}Nq. \tag{B.3}
+\end{equation}
+The last inequality holds because $2rd-r^2$ is nondecreasing for $0\le r\le d$.
+
+\subsection{An exact Gaussian coupling for the orthogonal block}
+If $M=0$, the block $X$ vanishes and all bounds below hold with its actual coupling remainder equal to zero. Otherwise define
+\[
+C=N^{-2}\sum_jy_j^2x_jx_j^\top,\qquad a=\nuh=\Big(N^{-2}\sum_jy_j^2\Big)^{1/2}.
+\]
+Conditional on $(u_j,v_j,x_j,\epsilon_j)_{j\le N}$, the columns of $X$ are independent centered Gaussian vectors with covariance $C$. On an extended probability space let $\mathsf H$ be an independent standard Gaussian $M\times M$ matrix and set
+\[
+\Gamma=C^{\dagger/2}X+P_{\ker C}\mathsf H,
+\]
+where $C^{\dagger/2}$ is the positive square root of the pseudoinverse. Conditional on the displayed variables, the two terms are independent Gaussians with row covariances $P_{\mathrm{range}\,C}$ and $P_{\ker C}$. Thus $\Gamma$ has independent standard Gaussian entries, and its conditional law is constant. It is consequently independent of those variables, including $a$ and $C$. Each column of $X$ belongs to $\mathrm{range}\,C$, so this construction satisfies exactly
+\begin{equation}\label{B4}
+X=C^{1/2}\Gamma=a\Gamma+R,\qquad R=(C^{1/2}-aI_M)\Gamma. \tag{B.4}
+\end{equation}
+The auxiliary $\mathsf H$ does not modify any estimator or observation. The independence just established is independence of $\Gamma$ from $(u_j,v_j,x_j,\epsilon_j)_j$, and hence from $a,C$. It does not assert independence from $Y$, from $h$, or from $R$.
+
+For $G\ne0$, $y_j$ has no atom at zero, so $a>0$ almost surely. For each eigenvalue $\lambda\ge0$ of $C$,
+\[
+(\sqrt\lambda-a)^2=\frac{(\lambda-a^2)^2}{(\sqrt\lambda+a)^2}\le\frac{(\lambda-a^2)^2}{a^2}.
+\]
+Conditioning first on $a,C$, using the independence of $\Gamma$, gives
+\[
+\E\|R\|_F^2=M\,\E\|C^{1/2}-aI_M\|_F^2\le M\,\E\frac{\|C-a^2I_M\|_F^2}{a^2}.
+\]
+Conditional on the weights $(y_j)_j$, the $x_j$ are independent standard Gaussian vectors, independent of these weights. Their centered matrices $x_jx_j^\top-I_M$ have zero cross moments and $\E\|x_jx_j^\top-I_M\|_F^2=M(M+2)-2M+M=M(M+1)$. Hence
+\begin{equation}\label{B5}
+\E\|R\|_F^2\le\frac{M^2(M+1)}{N^2}\,\E\frac{\sum_jy_j^4}{\sum_jy_j^2}. \tag{B.5}
+\end{equation}
+We next prove the uniform self-normalized fourth-moment bound
+\begin{equation}\label{B6}
+\E\frac{\sum_jy_j^4}{\sum_jy_j^2}\le32q. \tag{B.6}
+\end{equation}
+Write $V_j=y_j^2/q$ and $S=\sum_jV_j$. These independent nonnegative variables satisfy $\E V_j=1$ and $\E V_j^2\le9$. For the latter, conditioning on $b_j$ gives $\E y_j^4=3\E\|Gb_j\|^4=3\{q^2+2\tr[(G^\top G)^2]\}\le9q^2$. The equality for a Gaussian quadratic form follows by expanding in an eigenbasis and using $\E z_i^4=3$ and $\E z_i^2z_k^2=1$ for $i\ne k$. For $u\ge0$, $e^{-u}\le1-u+u^2/2$. Therefore, for $t>0$, $\E e^{-tV_j}\le1-t+\frac92t^2\le\exp(-t+\frac92t^2)$. Markov's inequality at $t=1/18$ yields
+\[
+\Pr\{S<N/2\}\le e^{tN/2}\prod_j\E e^{-tV_j}\le\exp\{N(-t/2+\tfrac92t^2)\}=e^{-N/72}.
+\]
+On $S\ge N/2$, $\sum_jV_j^2/S\le(2/N)\sum_jV_j^2$, whose expectation is at most $18$. On $S<N/2$, nonnegativity gives $\sum_jV_j^2/S\le S<N/2$. The expected contribution of that event is at most $(N/2)e^{-N/72}\le36/e$. Since $18+36/e<32$, multiplying by $q$ proves (B.6). Substitution into (B.5) proves
+\begin{equation}\label{B7}
+\E\|R\|_F^2\le\frac{32M^2(M+1)}{N^2}q\le\mathcal R_Nq. \tag{B.7}
+\end{equation}
+This is an actual finite-$N$ coupling remainder. It has not been set to zero by a central-limit approximation.
+
+\subsection{Gaussian spectral excess and the product-noise remainder}
+We use two standard Gaussian probability facts: if centered Gaussian processes have ordered increment variances, their expected suprema have the same order (the Sudakov--Fernique comparison principle); and if $F$ is $1$-Lipschitz on a Euclidean space and $g$ is a standard Gaussian vector, then $\Pr\{F(g)>\E F(g)+t\}\le e^{-t^2/2}$ $(t\ge0)$. These are the Gaussian comparison and concentration results described in~[9, Chapters 5 and 7]. We spell out their application here. For a standard Gaussian matrix $\Gamma_{p\times p'}$ and unit vectors $u,v$, compare $X_{u,v}=u^\top\Gamma v$ with $Y_{u,v}=g^\top u+g'^\top v$, where $g\in\R^p$, $g'\in\R^{p'}$ are independent standard Gaussian vectors. If $\alpha=u^\top\tilde u$ and $\zeta=v^\top\tilde v$, then
+\[
+\E(Y_{u,v}-Y_{\tilde u,\tilde v})^2-\E(X_{u,v}-X_{\tilde u,\tilde v})^2=2(1-\alpha)(1-\zeta)\ge0 .
+\]
+Gaussian comparison, first on finite nets and then by continuity on the two compact unit spheres, gives $\E\|\Gamma\|_\op\le\E\|g\|+\E\|g'\|\le\sqrt p+\sqrt{p'}$. The last inequality is Cauchy--Schwarz. Also $|\|A\|_\op-\|B\|_\op|\le\|A-B\|_\op\le\|A-B\|_F$, so the matrix operator norm is $1$-Lipschitz in its Gaussian entries. Concentration consequently gives
+\begin{equation}\label{B8}
+\Pr\{\|\Gamma_{p\times p'}\|_\op>\sqrt p+\sqrt{p'}+t\}\le e^{-t^2/2}. \tag{B.8}
+\end{equation}
+For a matrix with $p,p'\le d$, put $V=(\|\Gamma\|_\op-b)_+$. The same tail bound applies to $V$, because $b\ge\sqrt p+\sqrt{p'}$. Integrating its tail gives $\E V\le\int_0^\infty e^{-t^2/2}dt=\sqrt{\pi/2}$ and $\E V^2\le\int_0^\infty2te^{-t^2/2}dt=2$. Since $(\|\Gamma\|_\op^2-b^2)_+=2bV+V^2$,
+\[
+\E\|\Gamma\|_\op^2\le b^2+2b\E V+\E V^2\le b^2+\sqrt{2\pi}\,b+2=B .
+\]
+Since $a$ is independent of $\Gamma$ and $\E a^2=q/N$, Minkowski's inequality and (B.7) give
+\begin{equation}\label{B9}
+(\E\|X\|_\op^2)^{1/2}\le\sqrt q\Big(\sqrt{B/N}+\sqrt{\mathcal R_N}\Big). \tag{B.9}
+\end{equation}
+We record the aggregate Gaussian bound, which controls all retained noise singular values, not just the largest one:
+\begin{equation}\label{B10}
+\E\sum_i(\sigma_i(\Gamma)^2-b^2)_+\le J. \tag{B.10}
+\end{equation}
+Here is a proof for a $d\times d$ matrix; smaller dimensions follow as specified at the end of this argument. Delete the first $i-1$ rows to obtain $\Gamma_i$. The difference between $\Gamma$ and the zero-padded $\Gamma_i$ has rank at most $i-1$, so $\sigma_i(\Gamma)\le\|\Gamma_i\|_\op$. This rank perturbation inequality follows by approximating $\Gamma_i$ by its best rank-zero matrix and adding the removed rows; the more general version follows in the same way from truncated SVD approximation. Since $\sqrt{d-i+1}\le\sqrt d-(i-1)/(2\sqrt d)$, (B.8) gives
+\[
+\Pr\{\sigma_i(\Gamma)>b+t\}\le\exp\Big[-\frac12\Big(t+\frac{i-1}{2\sqrt d}\Big)^2\Big].
+\]
+Summing a decreasing function and bounding the remaining terms by its integral gives $\sum_i\Pr\{\sigma_i(\Gamma)>b+t\}\le e^{-t^2/2}+2\sqrt d\int_t^\infty e^{-u^2/2}du$. Use $(x^2-b^2)_+=\int_0^\infty2(b+t)\mathbf 1_{x>b+t}\,dt$, Tonelli's theorem, and then interchange the two integrals. The result is
+\[
+\sqrt{2\pi}\,b+2+4\sqrt d\int_0^\infty\Big(bu+\frac{u^2}2\Big)e^{-u^2/2}du=\sqrt{2\pi}\,b+2+4b\sqrt d+\sqrt{2\pi d}=J,
+\]
+which proves (B.10). For the actual $M\times M$ matrix, if $M>0$, write $b_M=2\sqrt M$ and let $J_M$ denote the same expression with $d$ replaced by $M$. Then
+\[
+\E\sum_i(\sigma_i(\Gamma)^2-b^2)_+\le\E\sum_i(\sigma_i(\Gamma)^2-b_M^2)_+\le J_M\le J .
+\]
+The first inequality uses $b\ge b_M$ and the last uses monotonicity of every term in the expression for $J$. Zero padding adds only zero singular values and hence contributes nothing to these positive parts. If $M=0$, the entire sum is zero.
+
+Set $X_0=a\Gamma$ in the exact coupling. The singular-value Hoffman--Wielandt inequality states $\sum_i(\sigma_i(X)-\sigma_i(X_0))^2\le\|R\|_F^2$. It follows directly from the singular-value trace inequality $\ip X{X_0}_F\le\sum_i\sigma_i(X)\sigma_i(X_0)$, since
+\[
+\sum_i(\sigma_i(X)-\sigma_i(X_0))^2=\|X\|_F^2+\|X_0\|_F^2-2\sum_i\sigma_i(X)\sigma_i(X_0)\le\|X-X_0\|_F^2=\|R\|_F^2 .
+\]
+The scalar inequality $(x^2-c^2)_+\le(z^2-c^2)_++|x^2-z^2|$ and Cauchy--Schwarz therefore imply the pathwise bound
+\begin{align*}
+\sum_i(\sigma_i(X)^2-b^2a^2)_+&\le a^2\sum_i(\sigma_i(\Gamma)^2-b^2)_++(\|X\|_F+\|X_0\|_F)\|R\|_F\\
+&\le a^2\sum_i(\sigma_i(\Gamma)^2-b^2)_++2\|X_0\|_F\|R\|_F+\|R\|_F^2 .
+\end{align*}
+Because $\E\|X_0\|_F^2=M^2q/N\le d^2q/N$, taking expectations and applying Cauchy--Schwarz, (B.7), and (B.10) proves
+\begin{equation}\label{B11}
+\E\sum_i(\sigma_i(X)^2-b^2a^2)_+\le\mathcal T_Nq. \tag{B.11}
+\end{equation}
+Neither $R$ and $\Gamma$ nor $h$ and $X$ were assumed independent.
+
+\subsection{A deterministic shrinkage bound and completion of the proof}
+For $h\ge0$, the scalar rule satisfies
+\[
+0\le p_h(t)\le t,\qquad0\le t-p_h(t)\le h,\qquad p_h(t)^2=(t^2-h^2)_+ .
+\]
+For $t\le h$ these are immediate. For $t>h$, $p_h(t)=\sqrt{t^2-h^2}\ge t-h$, which proves the second one, and the defining formula proves the other two.
+
+Let $U_k$ retain the first $k$ terms in the singular-vector expansion of $U$ (all terms if $k=d$). Since $\rank(A)\le k$, the truncated-SVD characterization of singular values implies $\sigma_{k+i}(Y)\le\sigma_i(X)$, $i\ge1$, with zeros appended outside the matrix dimensions. To verify it, let $X_{i-1}$ be the best rank-$(i-1)$ truncated SVD approximation of $X$. Then $A+X_{i-1}$ has rank at most $k+i-1$, and $\|Y-(A+X_{i-1})\|_\op=\sigma_i(X)$. Consequently $\|U_k-Y\|_\op\le\max\{h,\sigma_{k+1}(Y)\}\le\max\{h,\|X\|_\op\}$. The first inequality is coefficientwise in the common singular vectors of $Y$ and $U_k$. Since $U_k-A$ has rank at most $2k$,
+\begin{equation}\label{B12}
+\|U_k-A\|_F\le\sqrt{2k}\,\|U_k-A\|_\op\le\sqrt{8k}\max\{h,\|X\|_\op\}. \tag{B.12}
+\end{equation}
+Also, since $h\ge ba$ pathwise,
+\begin{equation}\label{B13}
+\|U-U_k\|_F^2=\sum_{i>k}p_h(\sigma_i(Y))^2\le\sum_i(\sigma_i(X)^2-h^2)_+\le\sum_i(\sigma_i(X)^2-b^2a^2)_+ . \tag{B.13}
+\end{equation}
+Here the rank $k$ is only a proof device: the algorithm does not compute $U_k$, $A$, or the true singular spaces of $G$.
+
+Finally, $U-G=(A-G)+(U_k-A)+(U-U_k)$. All these random matrices are square-integrable: the scalar shrinker satisfies $\|U\|_F\le\|Y\|_F$, the top-$k$ truncation can only reduce the Frobenius norm, and the raw and block moments were computed above. Apply Minkowski's inequality in the Hilbert space of square-integrable random matrices to these three terms. By (B.3), the first has $L^2$ norm at most $\sqrt{D_s/N}\sqrt q$. For the second, use (B.12), $\max(x,y)^2\le x^2+y^2$, the proved edge moment $\E h^2\le\mathcal H_Nq$, and (B.9). Its $L^2$ norm is at most $\sqrt{8k\mathcal P_N}\sqrt q$. By (B.13) and (B.11), the third has $L^2$ norm at most $\sqrt{\mathcal T_N}\sqrt q$. Adding the three bounds and squaring proves (B.1). If $G=0$, every $y_j$, $Y$, $Z$, $h$, and $U$ vanishes, so the same conclusion holds without division by $q$. \qed
+
+\textbf{What this bound does and does not state.} The leading term supplied by the edge moment is of order $sd\log d/N$. The displayed $\mathcal R_N$ and $2d\sqrt{\mathcal R_N/N}$ are explicit product-noise remainders; they cannot be discarded at any finite $N$. In particular this theorem alone does not establish an $O(sd\,\mathrm{polylog}(d)/N)$ risk bound at every budget or the corresponding optimal low-rank query order. For fixed $d$, Corollary~\ref{cor:fixed} writes $\delta_N=C_N/N$ with an explicit $C_N\ge C_\infty(d,s)$, which says at each finite $N$ how far the bound is from its leading term.
+
+\section{Optimization consequences and the scope of a strict comparison}\label{app:C}
+Here $f_{\inf}$ denotes $f_\star$ from the main text. Throughout this section, $f:\R^{d\times d}\to\R$ is differentiable, bounded below by $f_{\inf}>-\infty$, and has an $L$-Lipschitz gradient in Frobenius norm, where $L>0$. Set $\Delta_0=f(W_0)-f_{\inf}$ for a deterministic initial point $W_0$. Let $\mathcal F_t$ contain $W_0$ and all randomness used before the observations at iteration $t$. The current independent standard Gaussian factors $a_{t,j},b_{t,j}\in\R^d$ are independent of $\mathcal F_t$. Write $G_t=\nabla f(W_t)$ and $\E_t[\cdot]=\E[\cdot\mid\mathcal F_t]$. Any signs and the threshold fitted from the current observations are part of the current randomness and are included in $\E_t$.
+
+\begin{lemma}[Raw rank-one conditional moments]\label{lem:raw}
+For deterministic $G$ and exact slopes $y_j=a_j^\top Gb_j$, set $Y=N^{-1}\sum_{j=1}^Ny_ja_jb_j^\top$. Then
+\[
+\E Y=G,\qquad\E\|Y\|_F^2=\kappa_N\|G\|_F^2,\qquad\kappa_N=1+\frac DN,\qquad D=d^2+4d+3 .
+\]
+Consequently $\E\|Y-G\|_F^2=D\|G\|_F^2/N$.
+\end{lemma}
+\emph{Proof.} The single-observation identities and the expansion over independent samples are proved in Appendix~\ref{app:B}, through (B.2). In particular, that calculation gives $\E Y=G$ and $\E\|Y\|_F^2=[1+(d^2+4d+3)/N]\|G\|_F^2$. They apply conditionally at iteration $t$ because $G_t$ is $\mathcal F_t$-measurable and the new Gaussian factors are independent of $\mathcal F_t$. Thus this lemma has exactly the same probability model as the previously proved moment identities. \qed
+
+\begin{proposition}[Full statement and proof of Theorem B]\label{prop:thmB}
+Suppose the actually computed Method A update $U_t$ satisfies
+\begin{equation}\label{C1}
+\E_t\|U_t-G_t\|_F^2\le\delta_N\|G_t\|_F^2,\qquad0\le\delta_N<1, \tag{C.1}
+\end{equation}
+with a deterministic constant $\delta_N$ uniformly along its trajectory. For Method A use $W_{t+1}=W_t-U_t/L$ and set $q_A=1-\delta_N$. For the raw estimator use $W_{t+1}=W_t-Y_t/(L\kappa_N)$ and set $q_R=1/\kappa_N=N/(N+D)$. For either algorithm, with its corresponding $q$, one has
+\begin{equation}\label{C2}
+\frac1T\sum_{t=0}^{T-1}\E\|\nabla f(W_t)\|_F^2\le\frac{2L\Delta_0}{qT}. \tag{C.2}
+\end{equation}
+If $f$ also satisfies
+\begin{equation}\label{C3}
+\|\nabla f(W)\|_F^2\ge2\mu(f(W)-f_{\inf}),\qquad0<\mu\le L, \tag{C.3}
+\end{equation}
+then
+\begin{equation}\label{C4}
+\E[f(W_T)-f_{\inf}]\le(1-\mu q/L)^T\Delta_0. \tag{C.4}
+\end{equation}
+At the same $N$, Method A has a strictly smaller displayed stationarity constant and a strictly smaller PL contraction factor if and only if
+\begin{equation}\label{C5}
+\delta_N<\frac D{N+D}. \tag{C.5}
+\end{equation}
+In particular, writing the certificate as $\delta_N=C_N/N$, it gives strict improvement of these sufficient bounds exactly when
+\begin{equation}\label{C6}
+C_N<D,\qquad N>\frac{C_ND}{D-C_N}. \tag{C.6}
+\end{equation}
+These are pointwise conditions at the chosen finite $N$.
+\end{proposition}
+\emph{Proof.} We first derive the smoothness inequality to make the argument independent of an unbiasedness assumption. For any deterministic $W,V$ and $\eta\ge0$, the fundamental theorem of calculus gives
+\begin{align*}
+f(W-\eta V)-f(W)+\eta\ip{\nabla f(W)}V_F&=-\eta\int_0^1\ip{\nabla f(W-s\eta V)-\nabla f(W)}V_F\,ds\\
+&\le\eta\int_0^1Ls\eta\|V\|_F^2\,ds=\frac{L\eta^2}2\|V\|_F^2 .
+\end{align*}
+For Method A set $V=U_t$ and $\eta=1/L$. The algebraic identity $-\ip{G_t}{U_t}_F+\frac12\|U_t\|_F^2=-\frac12\|G_t\|_F^2+\frac12\|U_t-G_t\|_F^2$ and conditional expectation yield $\E_tf(W_{t+1})\le f(W_t)-\frac{1-\delta_N}{2L}\|G_t\|_F^2$. For the raw method, Lemma~\ref{lem:raw} gives $\E_tf(W_t-\eta Y_t)\le f(W_t)-(\eta-\frac{L\kappa_N\eta^2}2)\|G_t\|_F^2$. The quadratic coefficient is maximized over $\eta\ge0$ at $\eta=1/(L\kappa_N)$ and equals $1/(2L\kappa_N)$ there. Thus in both cases
+\begin{equation}\label{C7}
+\E_tf(W_{t+1})\le f(W_t)-\frac q{2L}\|G_t\|_F^2. \tag{C.7}
+\end{equation}
+All expectations in this calculation are finite. To see this without assuming the conclusion, the risk certificate implies $\E_t\|U_t\|_F^2\le2(1+\delta_N)\|G_t\|_F^2$; the raw moments give the corresponding bound for $Y_t$. The inequality $\|\nabla f(W)\|_F\le\|\nabla f(0)\|_F+L\|W\|_F$ then proves $\E\|W_t\|_F^2<\infty$ inductively from deterministic $W_0$, using $\|W-\eta V\|_F^2\le2\|W\|_F^2+2\eta^2\|V\|_F^2$. Smoothness also bounds $|f(W)|$ by a constant times $1+\|W\|_F^2$, so $f(W_t)$ is integrable. Taking total expectations in (C.7) and summing yields $\frac q{2L}\sum_{t<T}\E\|G_t\|_F^2\le f(W_0)-\E f(W_T)\le\Delta_0$, which proves (C.2). Under (C.3), subtract $f_{\inf}$ in (C.7) and substitute the PL inequality: $\E_t[f(W_{t+1})-f_{\inf}]\le(1-\mu q/L)(f(W_t)-f_{\inf})$. The multiplier belongs to $[0,1)$; iterated expectation gives (C.4).
+
+The two displayed sufficient bounds improve strictly exactly when $q_A>q_R$, or $1-\delta_N>N/(N+D)$, proving (C.5). For $\delta_N=C_N/N$, multiply this inequality by the positive number $N(N+D)$ and expand: $(N-C_N)(N+D)>N^2\iff N(D-C_N)>C_ND$. Since $C_N\ge0$ and $D>0$, this is equivalent to (C.6). It also implies $N>C_N$, so the positive-descent requirement is automatically satisfied. \qed
+
+\textbf{Meaning of the comparison.} The proposition compares two proved upper bounds and the step sizes maximizing their respective descent certificates. It does not order the actual losses of their different trajectories, prove optimality of the raw algorithm's bound, or compare wall-clock costs. Equal $N$ means equal directional-observation budgets. With antithetic finite differences it means $2N$ function evaluations per step, provided their additional errors have also been included in the certificate.
+
+\begin{proposition}[A nonquadratic PL failure of unconditional acceleration]\label{prop:C3}
+Let $u,v\in\R^d$ be deterministic unit vectors, $0<\gamma<1$, and define
+\begin{equation}\label{C8}
+\psi(x)=\frac{x^2}2+\gamma(1-\cos x),\qquad f(W)=\psi(u^\top Wv). \tag{C.8}
+\end{equation}
+This nonquadratic function is globally $L$-smooth with $L=1+\gamma$, satisfies PL with $\mu=1-\gamma$, has $f_{\inf}=0$, and has $\rank\nabla f(W)\le1$ for every $W$. Consider the empirical-sign calibration $Y=\frac1N\sum_jy_ja_jb_j^\top$, $Z=\frac1N\sum_j\epsilon_jy_ja_jb_j^\top$, $h=\max\{2\sqrt d\,\nuh,\|Z\|_\op\}$, where $\epsilon_j\in\{-1,1\}$ are independent signs, and the pure spectral Method A has singular coefficients $p_h(t)=0$ for $t\le h$. For $N=1$, Method A returns $U=0$ for every realization and every observed slope $y_1$. Hence for any learning-rate sequence,
+\begin{equation}\label{C9}
+W_t^A=W_0,\qquad f(W_t^A)=\Delta_0>0\quad(t\ge0) \tag{C.9}
+\end{equation}
+whenever $u^\top W_0v\ne0$. On the same objective and with the same $N=1$ exact-slope probe budget, raw EGGROLL at step size $\eta=1/(9L)$ satisfies
+\begin{equation}\label{C10}
+\E f(W_T^R)\le\Big(1-\frac\mu{9L}\Big)^T\Delta_0<\Delta_0=f(W_T^A),\qquad T\ge1. \tag{C.10}
+\end{equation}
+The same strict comparison also holds using the more conservative raw step size $1/(L\kappa_1)$ from Proposition~\ref{prop:thmB}.
+\end{proposition}
+\emph{Proof.} Put $C=uv^\top$, so $\|C\|_F=1$. The chain rule gives $x=\ip CW_F=u^\top Wv$ and $\nabla f(W)=\psi'(x)C=(x+\gamma\sin x)C$. The gradient rank is at most one. Because $\psi''(x)=1+\gamma\cos x\in[1-\gamma,1+\gamma]=[\mu,L]$, $\psi$ is $\mu$-strongly convex and $L$-smooth on $\R$. It is nonnegative, $\psi(0)=\psi'(0)=0$, and strict convexity gives zero as its unique scalar minimizer. Hence $f_{\inf}=0$ and $f(W)>0$ when $x\ne0$. Since $\gamma>0$, its Hessian varies with $x$, so $f$ is not a quadratic. For any $W,V$, $\|\nabla f(W)-\nabla f(V)\|_F=|\psi'(\ip CW_F)-\psi'(\ip CV_F)|\,\|C\|_F\le L|\ip C{W-V}_F|\le L\|W-V\|_F$. To obtain PL explicitly, scalar strong convexity gives $\psi(y)\ge\psi(x)+\psi'(x)(y-x)+\frac\mu2(y-x)^2$ for every $y$. Take the infimum over $y$ on both sides. Completing the square in $y-x$ gives $0\ge\psi(x)-\psi'(x)^2/(2\mu)$. Consequently $\|\nabla f(W)\|_F^2=\psi'(x)^2\ge2\mu\psi(x)=2\mu f(W)$.
+
+When $N=1$, one has $Z=\epsilon_1Y$, so $h\ge\|Z\|_\op=\|Y\|_\op$. Every singular value of $Y$ is at most $h$. The definition $p_h(t)=0$ for $t\le h$ therefore sets every singular coefficient to zero, and $U=0$. The case $h=0$ causes no exception: then $\|Y\|_\op=0$ and $Y=0$. This is a pointwise fact, independent of the distribution of $y_1$, so it applies even to genuine finite-difference observations. The update is consequently zero at every iteration and (C.9) follows by induction.
+
+For the raw exact-slope method, put $\xi_{t,j}=(u^\top a_{t,j})(v^\top b_{t,j})$. The two scalar factors are independent standard Gaussian variables. At a current point $W_t$, the observed slope is $y_{t,j}=\psi'(x_t)\xi_{t,j}$ with $x_t=u^\top W_tv$. Projecting the raw update onto $C$ gives the exact scalar recursion
+\begin{equation}\label{C11}
+x_{t+1}=x_t-\eta\psi'(x_t)V_t,\qquad V_t=\frac1N\sum_{j=1}^N\xi_{t,j}^2. \tag{C.11}
+\end{equation}
+Gaussian second and fourth moments give $\E\xi_{t,j}^2=1$ and $\E\xi_{t,j}^4=3\cdot3=9$. Independence across $j$ consequently yields $\E_tV_t=1$ and $\E_tV_t^2=(9N+N(N-1))/N^2=1+8/N$. Applying scalar $L$-smoothness to (C.11) gives $\E_t\psi(x_{t+1})\le\psi(x_t)-(\eta-\frac{L\eta^2}2(1+8/N))\psi'(x_t)^2$. For $N=1$ and $\eta=1/(9L)$ the coefficient is $1/(18L)$. Using $\psi'(x_t)^2\ge2\mu\psi(x_t)$ gives $\E_t\psi(x_{t+1})\le(1-\mu/(9L))\psi(x_t)$. The moments are finite by induction in the scalar recursion, because $|\psi'(x)|\le L|x|$, $\E V_t^2<\infty$, and $x_0$ is deterministic. Iterated expectation proves (C.10). Finally, $\kappa_1=(d+2)^2\ge9$ for $d\ge1$. Either Proposition~\ref{prop:thmB} directly, or the last scalar decrease inequality at $\eta=1/(L\kappa_1)$, shows strict expected contraction for this conservative raw step too. \qed
+
+\textbf{What the counterexample does and does not establish.} It disproves unconditional acceleration of the pure spectral, empirical-sign Method A, even when the gradient rank is one everywhere and the objective is nonquadratic and PL. It lies outside the $\delta_N<1$ regime: at $N=1$, the exact relative risk of $U=0$ is one for every nonzero $G$. Thus it does not contradict a theorem whose sample-size condition ensures $\delta_N<1$. The example does not apply to an algorithm that assigns a strictly positive ridge weight to subthreshold singular values, since that is a different update rule. Its raw rate also illustrates why a Frobenius-MSE-based ambient-dimension bound can be conservative for optimization: this objective has curvature only in the direction $C$.
+
+\begin{corollary}[The same failure with actual function evaluations]\label{cor:C4}
+In Proposition~\ref{prop:C3}, replace each exact slope by the central difference $y_\sigma(E)=\frac{f(W+\sigma E)-f(W-\sigma E)}{2\sigma}$ at any fixed radius $\sigma>0$. With $N=1$, pure spectral Method A still has $W_t^A=W_0$ pointwise. The raw method at the fixed step size $\eta=\mu^2/(9L^3)$ satisfies the genuine value-oracle guarantee
+\[
+\E f(W_T^R)\le\Big(1-\frac{\mu^4}{9L^4}\Big)^T\Delta_0<\Delta_0=f(W_T^A),\qquad T\ge1 .
+\]
+Both methods use exactly two function evaluations at every iteration.
+\end{corollary}
+\emph{Proof.} The Method A conclusion follows from $h\ge\|Y\|_\op$ at $N=1$, regardless of how $y_\sigma$ was obtained. For the raw method put $x=u^\top Wv$ and $z=(u^\top a)(v^\top b)$. Directly subtracting the quadratic terms and using $\cos(x-z)-\cos(x+z)=2\sin x\sin z$ gives $y_\sigma(E)=xz+\gamma\sin x\,\frac{\sin(\sigma z)}\sigma$. The projected raw update therefore is $x^+=x-\eta H_\sigma(x,z)$, where $H_\sigma(x,z)=xz^2+\gamma\sin x\,\frac{z\sin(\sigma z)}\sigma$. We compute its mean without an asymptotic Taylor approximation. Write $z=\mathsf A\mathsf B$ for independent standard normals $\mathsf A,\mathsf B$. For fixed $\mathsf A$, differentiating $\E_{\mathsf B}\cos(t\mathsf B)=e^{-t^2/2}$ with respect to $t$ gives $\E_{\mathsf B}[\mathsf B\sin(t\mathsf B)]=te^{-t^2/2}$. Differentiation under the integral is justified by $|\mathsf B\sin(t\mathsf B)|\le|\mathsf B|$. Consequently
+\[
+\E[z\sin(\sigma z)]=\sigma\E[\mathsf A^2e^{-\sigma^2\mathsf A^2/2}]=\frac\sigma{\sqrt{2\pi}}\int_\R a^2e^{-(1+\sigma^2)a^2/2}da=\frac\sigma{(1+\sigma^2)^{3/2}} .
+\]
+The last equality follows by the substitution $\mathsf q=\sqrt{1+\sigma^2}\,a$ and the standard Gaussian second moment. Thus, with $c_\sigma=(1+\sigma^2)^{-3/2}\in(0,1)$, $\E H_\sigma(x,z)=x+\gamma c_\sigma\sin x$. If $x\ne0$, both $(x+\gamma\sin x)/x$ and $(x+\gamma c_\sigma\sin x)/x$ belong to $[\mu,L]$, because $|\sin x|\le|x|$. Therefore $\psi'(x)\E H_\sigma(x,z)\ge\mu^2x^2$. At $x=0$ both sides are zero. Also, $|\sin(\sigma z)|\le\sigma|z|$ implies $|H_\sigma(x,z)|\le(|x|+\gamma|\sin x|)z^2\le L|x|z^2$, and $\E H_\sigma(x,z)^2\le9L^2x^2$. Scalar smoothness then yields $\E_t\psi(x_{t+1})\le\psi(x_t)-(\eta\mu^2-\frac92L^3\eta^2)x_t^2$. For $\eta=\mu^2/(9L^3)$, the coefficient is $\mu^4/(18L^3)$. Since $\psi(0)=\psi'(0)=0$, scalar smoothness gives $\psi(x)\le Lx^2/2$, or $x^2\ge2\psi(x)/L$. Substitution proves $\E_t\psi(x_{t+1})\le(1-\frac{\mu^4}{9L^4})\psi(x_t)$. Finite second moments follow inductively from $|H_\sigma(x,z)|\le L|x|z^2$ and $\E z^4=9$. Taking iterated expectations completes the proof. \qed
+
+\section{Fixed-\texorpdfstring{$d$}{d}, finite-\texorpdfstring{$N$}{N} budgets and query counts}\label{app:D}
+This appendix replaces any limit in the dimension or in the number of probes. The dimension $d$ is fixed, the budget $N$ is a given finite number, and every quantity is evaluated exactly.
+
+\subsection{Proof of Corollary~\ref{cor:fixed}}
+Write $\delta_N=C_N/N$. Multiplying each term of \eqref{eq:thmA} inside the square by $\sqrt N$ gives $C_N=\big(\sqrt{D_s}+\sqrt{8kN\mathcal P_N}+\sqrt{N\mathcal T_N}\big)^2$, with
+\[
+N\mathcal P_N=4d+NA_{d,N}+\Big(\sqrt B+\sqrt{N\mathcal R_N}\Big)^2,\qquad NA_{d,N}=12(d+2)(\lambda+1)+12+\frac{8M_N^2(\lambda^2+2\lambda+2)}{9N},
+\]
+\[
+N\mathcal T_N=J+2d\sqrt{N\mathcal R_N}+N\mathcal R_N,\qquad N\mathcal R_N=\frac{32d^2(d+1)}N .
+\]
+Every term that depends on $N$ is nonnegative, so $N\mathcal P_N\ge4d+12(d+2)(\lambda+1)+12+B$ and $N\mathcal T_N\ge J$. The function $(x,y,z)\mapsto(\sqrt x+\sqrt y+\sqrt z)^2$ is nondecreasing in each argument, which proves $C_N\ge C_\infty(d,s)$ at every finite $N$.
+
+(i) If $\delta_N\le1/4$ then $q_A=1-\delta_N\ge3/4$, and Theorem B (Proposition~\ref{prop:thmB}) with $q=3/4$ gives $\frac1T\sum_{t<T}\E\|\nabla f(W_t)\|_F^2\le\frac{8L\Delta_0}{3T}$ and, under PL, $\E[f(W_T)-f_\star]\le(1-\frac{3\mu}{4L})^T\Delta_0$. For the stationarity target $\E\|\nabla f(W_{\mathsf J})\|_F^2\le\varepsilon^2$, with $\mathsf J$ uniform on $\{0,\dots,T-1\}$ and independent of the run, take $T=\max\{1,\lceil8L\Delta_0/(3\varepsilon^2)\rceil\}\le1+8L\Delta_0/(3\varepsilon^2)$. The number of directional observations is therefore at most
+\begin{equation}\label{D1}
+Q_A\le N\Big(1+\frac{8L\Delta_0}{3\varepsilon^2}\Big). \tag{D.1}
+\end{equation}
+Under PL, if $0<\epsilon_f<\Delta_0$, the inequality $1-x\le e^{-x}$ gives the sufficient iteration count $T\ge\frac{4L}{3\mu}\log\frac{\Delta_0}{\epsilon_f}$, again multiplied by $N$ to count directional observations.
+
+(ii) This is (C.6) of Proposition~\ref{prop:thmB} at the chosen $N$. If $C_\infty(d,s)\ge D$, then $C_N\ge D$ at every $N$, and the first condition of (C.6) fails. \qed
+
+\subsection{Exact evaluation}
+Tables~\ref{tab:fixed} and~\ref{tab:budgets} evaluate the explicit formulas \eqref{eq:consts}--\eqref{eq:thmA}; they are not Monte Carlo results. The script \texttt{fixed\_d\_table.py} computes them. It first reproduces the numerical example of the previous version of this note ($m=n=262144$, $N=32\cdot64^5$, $s=1$: $\mathcal H_N\simeq0.00206528107$, $\mathcal P_N\simeq0.00282859648$, $\mathcal T_N\simeq0.06304954959$, $\delta_N\simeq0.22146504323$). For each listed $(d,s)$ it checks that $C_N=N\delta_N$, and hence $\delta_N$, is nonincreasing on a logarithmic grid of $N$ from $1$ to $10^{16}$, and then finds by bisection the smallest integer $N$ with $\delta_N\le1/4$ and the smallest integer $N$ with $\delta_N<D/(N+D)$, that is, $C_N<DN/(N+D)$. Both conditions persist for larger $N$, since $C_N$ does not increase while $DN/(N+D)$ increases.
+
+\begin{table}[H]
+\centering\small
+\caption{Fixed $d\times d$ matrix: the constant $D$ of raw EGGROLL, the lower bound $C_\infty(d,s)$ of $N\delta_N$, the smallest $N$ with $\delta_N\le1/4$, and the smallest $N$ at which Method A's certificate improves on raw EGGROLL's (``never'': $C_\infty(d,s)\ge D$, so no finite $N$ works).}\label{tab:fixed}
+\begin{tabular}{rrrcccc}
+\toprule
+$d$ & $s$ & $k$ & $D=(d+1)(d+3)$ & $C_\infty(d,s)$ & $\delta_N\le1/4$ from & improvement from\\
+\midrule
+\tabin{tab_fixed_d}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{The bound $\delta_N(d,1)$ at fixed budgets $N$. Values above $1$ say nothing beyond the trivial estimate $U=0$.}\label{tab:budgets}
+\begin{tabular}{rccccc}
+\toprule
+$d$ & $N=10^4$ & $N=10^5$ & $N=10^6$ & $N=10^7$ & $N=10^8$\\
+\midrule
+\tabin{tab_budgets}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{What the numbers say.} At a fixed dimension and a realistic budget ($N\le10^6$ probes per step), $\delta_N>1$ for every $d\ge64$, so Theorem A certifies nothing there; it becomes informative only for $N$ between about $2\cdot10^6$ and $10^9$, depending on $d$ and $s$. A certified improvement over raw EGGROLL needs $C_\infty(d,s)<D$. For $s=1$ this first happens at $d=4096$, where it needs $N\ge1.0\cdot10^9$; for $s=2$ at $d=8192$; for $s=4$ at $d=16384$. The reason is visible in $C_\infty$: its largest part is $8k\cdot12(d+2)(\lambda+1)\approx192s\,d\,(\log2d+1)$ (for $2s\le d$), from the sign-sketch edge moment, while $D=(d+1)(d+3)$ grows like $d^2$. So the comparison favors Method A only once $d$ exceeds a multiple of $s\log d$ of order a few thousand. These thresholds measure the constants of the proof, not the behavior of the algorithm: they leave room for an improvement at realistic $d$ and $N$ that a sharper analysis could certify.
+
+\textbf{Oracle convention.} The query counts above count exact directional-slope observations. A central-difference implementation uses two function evaluations per probe, but transferring the convergence claim also requires the finite-difference perturbation bounds and radius choices of Appendix~\ref{app:E}; multiplying the count by two alone does not justify that transfer.
+
+\section{Actual function observations on nonquadratic smooth objectives}\label{app:E}
+This section proves a finite-difference extension for the same rank-one probes, empirical-sign threshold, and pure nonlinear spectral rule. The function evaluations themselves are exact; no additive observation noise is assumed. The objective need only have an $L$-Lipschitz gradient. In particular, neither quadratic structure nor a Lipschitz Hessian is required.
+
+Use $b=2\sqrt d$ and the deterministic constants $\mathcal R_N,\mathcal P_N,\mathcal T_N,\delta_N$ from Appendix~\ref{app:B}. In this appendix, $\delta_N=\delta_N(d,s)$ retains the gradient-rank dependence in that theorem. Define the rank-independent Gaussian-product moments
+\[
+M_4=d^2(d+2)^2,\qquad M_6=d^2(d+2)^2(d+4)^2
+\]
+and deterministic constants
+\begin{equation}\label{E1}
+\begin{gathered}
+b_0=\tfrac12\sqrt{M_6}=\tfrac12d(d+2)(d+4),\qquad d_h=\frac{\sqrt{b^2M_4+M_6}}{2\sqrt N},\qquad d_0=\frac{b\sqrt{M_4}}{2\sqrt N},\\
+f_0=2\Big(\frac d{\sqrt N}+\sqrt{\mathcal R_N}\Big)b_0+\frac{2db\,d_0}{\sqrt N},\qquad K_{\mathrm{fd}}=\sqrt{8d}\sqrt{b_0^2+d_h^2}+b_0+\frac{f_0}{2\sqrt{\mathcal T_N}} .
+\end{gathered}\tag{E.1}
+\end{equation}
+The denominator is positive because $\mathcal T_N\ge J/N>0$. All these constants are finite and depend only on $d$ and $N$; in particular, $K_{\mathrm{fd}}$ contains no unknown gradient norm, singular vectors, or gradient rank. The constants are conservative.
+
+\begin{theorem}[Finite-difference risk of the actual rank-one estimator]\label{thm:E1}
+Fix a deterministic point $W$, put $G=\nabla f(W)$, and suppose $\rank(G)\le s$. For $\sigma>0$, replace each exact slope by $y_{\sigma,j}=\frac{f(W+\sigma E_j)-f(W-\sigma E_j)}{2\sigma}$, $E_j=a_jb_j^\top$. Compute $Y_\sigma$, $\nuh_\sigma$, $Z_\sigma$ and $h_\sigma$ from these slopes by the same formulas used for exact slopes, with signs independent of all probes and observations. Apply the same nonlinear spectral rule at $h_\sigma$ to obtain $U_\sigma$. Then
+\begin{equation}\label{E2}
+\big(\E\|U_\sigma-G\|_F^2\big)^{1/2}\le\sqrt{\delta_N(d,s)}\,\|G\|_F+L\sigma K_{\mathrm{fd}}. \tag{E.2}
+\end{equation}
+For every $\lambda>0$, consequently,
+\begin{equation}\label{E3}
+\E\|U_\sigma-G\|_F^2\le(1+\lambda)\delta_N(d,s)\|G\|_F^2+(1+\lambda^{-1})L^2K_{\mathrm{fd}}^2\sigma^2. \tag{E.3}
+\end{equation}
+This controls the estimator actually computed from function values; it does not assume that the spectral map is globally Lipschitz.
+\end{theorem}
+\emph{Proof.} We couple exact and finite-difference estimators by using the same probes and the same signs. This is a proof construction: the algorithm uses only the finite-difference observations and never computes the exact slopes.
+
+\textbf{Observation errors and their moments.} For $E\in\R^{d\times d}$ the fundamental theorem of calculus gives $y_\sigma(E)-\ip GE_F=\frac1{2\sigma}\int_{-\sigma}^\sigma\ip{\nabla f(W+tE)-\nabla f(W)}E_F\,dt$. The gradient Lipschitz condition and Cauchy--Schwarz imply
+\begin{equation}\label{E4}
+|y_\sigma(E)-\ip GE_F|\le\frac{L\|E\|_F^2}{2\sigma}\int_{-\sigma}^\sigma|t|\,dt=\frac{L\sigma}2\|E\|_F^2. \tag{E.4}
+\end{equation}
+For a standard Gaussian vector $a\in\R^d$, its squared norm has moment-generating function $(1-2u)^{-d/2}$; differentiating twice and three times at zero gives $\E\|a\|^4=d(d+2)$ and $\E\|a\|^6=d(d+2)(d+4)$. Since $\|ab^\top\|_F=\|a\|\|b\|$ and the factors are independent, $\E\|E\|_F^4=M_4$ and $\E\|E\|_F^6=M_6$. Put $r_j=y_{\sigma,j}-y_j$ and $\mathcal E=Y_\sigma-Y=N^{-1}\sum_jr_jE_j$. Convexity of the squared norm gives pointwise $\|\mathcal E\|_F^2\le N^{-1}\sum_jr_j^2\|E_j\|_F^2$. Using (E.4), we obtain
+\begin{equation}\label{E5}
+\big(\E\|\mathcal E\|_F^2\big)^{1/2}\le L\sigma b_0. \tag{E.5}
+\end{equation}
+No centering or independence of $r_j$ and $E_j$ is used here.
+
+\textbf{Perturbations of the data-dependent threshold.} Since $\nuh=N^{-1}\|(y_j)_j\|_2$, the reverse triangle inequality yields $|\nuh_\sigma-\nuh|\le N^{-1}\|(r_j)_j\|_2$ and $\E|\nuh_\sigma-\nuh|^2\le L^2\sigma^2M_4/(4N)$. Conditional on all probes, the signs are independent with mean zero, so every cross term in the following expectation vanishes: $\E_\epsilon\|Z_\sigma-Z\|_F^2=N^{-2}\E_\epsilon\|\sum_j\epsilon_jr_jE_j\|_F^2=N^{-2}\sum_jr_j^2\|E_j\|_F^2$. It follows that $\E\|Z_\sigma-Z\|_\op^2\le L^2\sigma^2M_6/(4N)$. For real $x,y,x',y'$, $|\max(x,y)-\max(x',y')|\le\max(|x-x'|,|y-y'|)$. Apply this fact and the reverse triangle inequality for the operator norm to the definition of the threshold. With the nonnegative random variables $\Delta_h=|h_\sigma-h|$ and $\Delta_\nu=b|\nuh_\sigma-\nuh|$, we obtain
+\begin{equation}\label{E6}
+\|\Delta_h\|_{L^2}\le L\sigma d_h,\qquad\|\Delta_\nu\|_{L^2}\le L\sigma d_0. \tag{E.6}
+\end{equation}
+Indeed, $\Delta_h^2\le\Delta_\nu^2+\|Z_\sigma-Z\|_\op^2$. Writing $a=\nuh$ as in the exact coupling, we also have the pathwise inequalities
+\begin{equation}\label{E7}
+h_\sigma\le h+\Delta_h,\qquad h_\sigma\ge b\nuh_\sigma\ge ba-\Delta_\nu. \tag{E.7}
+\end{equation}
+These statements impose no independence between a fitted threshold and the matrix to which that threshold is applied.
+
+\textbf{The rank-$k$ part.} Suppose first $g=\|G\|_F>0$. Use the exact decomposition $Y=A+X$, $\rank(A)\le k=\min(2s,d)$, and $X=a\Gamma+R$ from Appendix~\ref{app:B}. The random matrices remain on the original coupled probability space. In particular $Y_\sigma=A+(X+\mathcal E)$. Let $U_{\sigma,k}$ keep the first $k$ singular terms of $U_\sigma$. The singular coefficients obey $0\le t-p_{h_\sigma}(t)\le h_\sigma$. The rank-perturbation inequality gives $\sigma_{k+1}(Y_\sigma)\le\|X+\mathcal E\|_\op$. Consequently $\|U_{\sigma,k}-Y_\sigma\|_\op\le\max\{h_\sigma,\|X+\mathcal E\|_\op\}$. Since $U_{\sigma,k}-A$ has rank at most $2k$, it follows that $\|U_{\sigma,k}-A\|_F\le\sqrt{8k}\max\{h_\sigma,\|X+\mathcal E\|_\op\}$. By (E.7) and the triangle inequality,
+\[
+\max\{h_\sigma,\|X+\mathcal E\|_\op\}\le\max\{h,\|X\|_\op\}+\max\{\Delta_h,\|\mathcal E\|_F\}\le\max\{h,\|X\|_\op\}+\sqrt{\Delta_h^2+\|\mathcal E\|_F^2}.
+\]
+The exact-risk proof already gives $\E\max\{h,\|X\|_\op\}^2\le\mathcal P_Ng^2$. Minkowski's inequality and (E.5)--(E.6) therefore yield
+\begin{equation}\label{E8}
+\big(\E\|U_{\sigma,k}-A\|_F^2\big)^{1/2}\le g\sqrt{8k\mathcal P_N}+L\sigma\sqrt{8k}\sqrt{b_0^2+d_h^2}. \tag{E.8}
+\end{equation}
+
+\textbf{All retained tail singular values.} The scalar rule has $p_{h_\sigma}(t)^2\le(t^2-h_\sigma^2)_+$, and $\sigma_{k+i}(Y_\sigma)\le\sigma_i(X+\mathcal E)$. With zeros appended where necessary, $\|U_\sigma-U_{\sigma,k}\|_F^2\le\sum_{i=1}^d(\sigma_i(X+\mathcal E)^2-h_\sigma^2)_+$. For any nonnegative $x,z,c,e$, $(x^2-e^2)_+\le(z^2-c^2)_++|x^2-z^2|+(c^2-e^2)_+$. Moreover, (E.7) and $h_\sigma\ge0$ imply $h_\sigma\ge(ba-\Delta_\nu)_+$ and thus $(b^2a^2-h_\sigma^2)_+\le2ba\Delta_\nu$. To verify the last inequality, if $\Delta_\nu\le ba$, expand $(ba-\Delta_\nu)^2$; if $\Delta_\nu>ba$, use $b^2a^2<ba\Delta_\nu$. The singular-value Hoffman--Wielandt inequality and Cauchy--Schwarz give
+\[
+\sum_i|\sigma_i(X+\mathcal E)^2-\sigma_i(X)^2|\le(\|X+\mathcal E\|_F+\|X\|_F)\|\mathcal E\|_F\le2\|X\|_F\|\mathcal E\|_F+\|\mathcal E\|_F^2 .
+\]
+Combining these inequalities yields the pathwise estimate
+\[
+\|U_\sigma-U_{\sigma,k}\|_F^2\le\sum_i(\sigma_i(X)^2-b^2a^2)_++2\|X\|_F\|\mathcal E\|_F+\|\mathcal E\|_F^2+2dba\Delta_\nu .
+\]
+The exact-risk proof provides $\E\sum_i(\sigma_i(X)^2-b^2a^2)_+\le\mathcal T_Ng^2$ and $\E a^2=g^2/N$. Also, $X=a\Gamma+R$ and Minkowski's inequality imply $(\E\|X\|_F^2)^{1/2}\le g\big(d/\sqrt N+\sqrt{\mathcal R_N}\big)$. The exact block moment would give a slightly sharper bound; the displayed one suffices here. Taking expectations, using Cauchy--Schwarz on each product, and applying (E.5)--(E.6) now gives $\E\|U_\sigma-U_{\sigma,k}\|_F^2\le g^2\mathcal T_N+gL\sigma f_0+L^2\sigma^2b_0^2$. All the terms are nonnegative and $\mathcal T_N>0$. Expanding the square on the right verifies
+\begin{equation}\label{E9}
+\big(\E\|U_\sigma-U_{\sigma,k}\|_F^2\big)^{1/2}\le g\sqrt{\mathcal T_N}+L\sigma\Big(\frac{f_0}{2\sqrt{\mathcal T_N}}+b_0\Big). \tag{E.9}
+\end{equation}
+
+\textbf{Completion, including a zero gradient.} Write $U_\sigma-G=(A-G)+(U_{\sigma,k}-A)+(U_\sigma-U_{\sigma,k})$. The exact block bound is $(\E\|A-G\|_F^2)^{1/2}\le g\sqrt{D_s/N}$. Apply Minkowski's inequality and use (E.8)--(E.9). The coefficient of $g$ is exactly $\sqrt{\delta_N(d,s)}$. In the additive coefficient, enlarge $k\le d$ to $d$; this gives precisely the rank-independent $K_{\mathrm{fd}}$ in (E.1). If $G=0$, all exact slopes and $Y$ vanish. The spectral rule contracts the Frobenius norm, so $(\E\|U_\sigma-G\|_F^2)^{1/2}\le(\E\|Y_\sigma\|_F^2)^{1/2}\le L\sigma b_0\le L\sigma K_{\mathrm{fd}}$. Thus no division by a zero gradient or noise scale is needed. This proves (E.2) in all cases. Finally $(x+y)^2\le(1+\lambda)x^2+(1+\lambda^{-1})y^2$, obtained from $2xy\le\lambda x^2+\lambda^{-1}y^2$, proves (E.3). \qed
+
+\subsection{Conditional optimization and function-evaluation budgets}
+\begin{corollary}[Smooth and PL convergence with finite differences]\label{cor:E2}
+Assume $f$ is globally $L$-smooth, $f_{\inf}>-\infty$, and $\rank(\nabla f(W_t))\le s$ at all possible iterates. At every iteration draw fresh independent probes and signs. Use a deterministic radius $\sigma_t>0$ and update $W_{t+1}=W_t-U_{\sigma_t,t}/L$. Choose $\lambda>0$ such that
+\[
+\bar\delta=(1+\lambda)\delta_N(d,s)<1,\qquad q_{\mathrm{fd}}=1-\bar\delta>0,\qquad\zeta_t^2=(1+\lambda^{-1})L^2K_{\mathrm{fd}}^2\sigma_t^2 .
+\]
+Then
+\begin{equation}\label{E10}
+\frac1T\sum_{t<T}\E\|\nabla f(W_t)\|_F^2\le\frac{2L\Delta_0+\sum_{t<T}\zeta_t^2}{q_{\mathrm{fd}}T}. \tag{E.10}
+\end{equation}
+If $\|\nabla f(W)\|_F^2\ge2\mu(f(W)-f_{\inf})$ with $0<\mu\le L$, put $\rho=1-\mu q_{\mathrm{fd}}/L$. Then
+\begin{equation}\label{E11}
+\E[f(W_T)-f_{\inf}]\le\rho^T\Delta_0+\frac1{2L}\sum_{t<T}\rho^{T-1-t}\zeta_t^2. \tag{E.11}
+\end{equation}
+\end{corollary}
+\emph{Proof.} Let $\mathcal F_t$ contain the history before the current probes and signs are drawn. Conditional on $\mathcal F_t$, $W_t$ and $G_t=\nabla f(W_t)$ are fixed. The preceding theorem is uniform over all such $G_t$ and points $W_t$. Hence it gives $\E_t\|U_{\sigma_t,t}-G_t\|_F^2\le\bar\delta\|G_t\|_F^2+\zeta_t^2$. For every deterministic update $U$, smoothness and a direct square completion give
+\[
+f(W-U/L)\le f(W)-\frac1L\ip{\nabla f(W)}U_F+\frac1{2L}\|U\|_F^2=f(W)-\frac1{2L}\|\nabla f(W)\|_F^2+\frac1{2L}\|U-\nabla f(W)\|_F^2 .
+\]
+Taking conditional expectations therefore yields
+\begin{equation}\label{E12}
+\E_tf(W_{t+1})\le f(W_t)-\frac{q_{\mathrm{fd}}}{2L}\|G_t\|_F^2+\frac{\zeta_t^2}{2L}. \tag{E.12}
+\end{equation}
+The expectations are well defined. In fact $\E_t\|U_{\sigma_t,t}\|_F^2\le2(1+\bar\delta)\|G_t\|_F^2+2\zeta_t^2$ and $\|G_t\|_F^2\le2\|\nabla f(0)\|_F^2+2L^2\|W_t\|_F^2$. Together with $\|W_t-U/L\|_F^2\le2\|W_t\|_F^2+2\|U\|_F^2/L^2$, these inequalities prove finite second moments inductively from deterministic $W_0$. Also $|f(W)|\le|f(0)|+\|\nabla f(0)\|_F\|W\|_F+\frac L2\|W\|_F^2$, so every $f(W_t)$ is integrable. Take total expectations in (E.12) and telescope. The lower bound $\E f(W_T)\ge f_{\inf}$ then gives (E.10). Under PL, subtract $f_{\inf}$ in (E.12) and use $\|G_t\|_F^2\ge2\mu(f(W_t)-f_{\inf})$ to obtain $\E[f(W_{t+1})-f_{\inf}]\le\rho\,\E[f(W_t)-f_{\inf}]+\zeta_t^2/(2L)$. Iterating this scalar recurrence proves (E.11). No unbiasedness of the finite-difference or spectral estimator was assumed. \qed
+
+\textbf{Radius schedules.} If $\sum_t\sigma_t^2<\infty$, the numerator in (E.10) stays bounded and the mean squared gradient norm is $O(1/T)$. A fixed radius gives an explicit additive stationarity floor. Under PL a fixed radius gives the function-gap floor $\zeta^2/(2\mu q_{\mathrm{fd}})$, by summing the geometric series. For $0<\vartheta<\rho<1$, a choice $\sigma_t^2\le S\vartheta^t$ gives $\sum_{t<T}\rho^{T-1-t}\zeta_t^2\le(1+\lambda^{-1})L^2K_{\mathrm{fd}}^2S\frac{\rho^{T-1}}{1-\vartheta/\rho}$, and hence linear convergence to zero in (E.11). These statements concern the original objective and include the actual finite-difference error.
+
+\begin{corollary}[An explicit stationarity budget]\label{cor:E3}
+Fix $\varepsilon>0$ and choose any finite $N$ for which $\delta_N(d,s)\le1/4$ (Table~\ref{tab:fixed}). Use $\lambda=1$, a fixed radius $0<\sigma\le\varepsilon/(\sqrt8\,LK_{\mathrm{fd}})$, and $T=\max\{1,\lceil8L\Delta_0/\varepsilon^2\rceil\}$. If $\mathsf R$ is uniform on $\{0,\dots,T-1\}$ independently of the run, then $\E\|\nabla f(W_{\mathsf R})\|_F^2\le\varepsilon^2$. The run uses exactly $2NT$ function evaluations, and thus at most $2N\big(1+\frac{8L\Delta_0}{\varepsilon^2}\big)$.
+\end{corollary}
+\emph{Proof.} The choices give $q_{\mathrm{fd}}=1-2\delta_N\ge1/2$ and $\zeta^2=2L^2K_{\mathrm{fd}}^2\sigma^2\le\varepsilon^2/4$. Substitute them into (E.10): $\frac1T\sum_{t<T}\E\|\nabla f(W_t)\|_F^2\le\frac{4L\Delta_0}T+2\zeta^2\le\frac{\varepsilon^2}2+\frac{\varepsilon^2}2=\varepsilon^2$. Independence and uniformity of $\mathsf R$ identify its expected squared gradient norm with this average. Each of the $N$ central differences uses the two values $f(W_t+\sigma E_j)$ and $f(W_t-\sigma E_j)$. The signs, scale estimate, threshold, and SVD use these same observations and add no function evaluations. Finally, $T\le1+8L\Delta_0/\varepsilon^2$, including the case $\Delta_0=0$, which gives the displayed bound. \qed
+
+\textbf{Rank-free implementation and what the budget means.} The update, threshold and explicit radius constant $K_{\mathrm{fd}}$ use no true gradient rank. Only the error certificate and the sufficient sample-size condition are indexed by an upper bound $s$ on the gradients encountered by the algorithm. Replacing $s$ by $d$ gives a fully dimension-only sufficient sample-size condition if no structural upper bound is available. An unknown actual rank can still be used to describe the algorithm's guarantee; the estimator does not receive it as an input. The budget above deliberately retains $N$: the product-noise remainder in $\delta_N$ must be included when choosing $N$, and Table~\ref{tab:fixed} gives the smallest admissible finite $N$ for each fixed $d$; this corollary does not claim an all-budget $O(sd\,\mathrm{polylog}(d)/\varepsilon^2)$ complexity.
+\end{document}

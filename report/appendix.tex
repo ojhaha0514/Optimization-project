@@ -1,411 +1,147 @@
 \section{Proofs}\label{app:proofs}
-We identify $G\in\R^{m\times n}$ with a vector in $\R^d$, $d=mn$, and use the inner product $\ip{A}{B}=\tr(A^\top B)$.
+Notation: $\ip XY=\tr(X^\top Y)$; $\|\cdot\|$ is the Frobenius norm; $\Delta_0=F(W_0)-F^\star$; $D_r=d^2+1+2(2d+1)/r$ and $\kappa=1+D_r/N$.
 
-\subsection{Proof of Theorem~\ref{thm:spike}}
-Let $z_j=\ip{E_j}{u}$ and $E_j^\perp=E_j-z_ju$. Since $E_j$ is a standard Gaussian vector, $z_j\sim N(0,1)$, $E_j^\perp$ is Gaussian with covariance $I-uu^\top$, and the two are independent. With $y_j=\|G\|z_j$,
+\subsection{The naive estimate}
+\begin{lemma}\label{lem:naive}
+Let $E=AB^\top/\sqrt r$, where $A,B\in\R^{d\times r}$ have i.i.d.\ $N(0,1)$ entries. For all $X,Y\in\R^{d\times d}$,
 \[
-\Gh=\frac{\|G\|}{N}\sum_jz_j\big(z_ju+E_j^\perp\big)=\alpha G+\frac{\|G\|}{N}\sum_jz_jE_j^\perp,\qquad\alpha=\frac1N\sum_jz_j^2 .
+\E\,\ip XE\ip YE=\ip XY,\qquad \E\,\ip XE^2\|E\|^2=(D_r+1)\|X\|^2 .
 \]
-Given $z=(z_1,\dots,z_N)$, the sum $\sum_jz_jE_j^\perp$ is Gaussian with mean zero and covariance $\|z\|^2(I-uu^\top)$. This is the law of $\|z\|(\Gamma-\ip{\Gamma}{u}u)$ for a standard Gaussian $\Gamma$. It depends on $z$ only through $\|z\|=\sqrt{N\alpha}$, so we can take $\Gamma$ independent of $z$. Finally $\frac{\|G\|}{N}\sqrt{N\alpha}=\sqrt\alpha\,\|G\|/\sqrt N$. \qed
-
-\emph{Check.} $\E\|\Gh-G\|^2=\|G\|^2\big[\E(\alpha-1)^2+\E\alpha\,\frac{d-1}{N}\big]=\frac{d+1}{N}\|G\|^2$, the known value~[2, 3].
-
-\subsection{Proof of Theorem~\ref{thm:nogo}}
-Condition on the probes, which are independent of $G$. Let $V=\mathrm{span}\{E_1,\dots,E_N\}$, $k=\dim V\le N$, and let $\Pi$ be the orthogonal projector on $V$. The data $y_j=\ip{E_j}{G}=\ip{E_j}{\Pi G}$ are a function of $\Pi G$. The map $Q=2\Pi-I$ is orthogonal, so $QG\overset d=G$, and $\Pi QG=\Pi G$, $(I-\Pi)QG=-(I-\Pi)G$. Hence
-\[
-\big(\Pi G,\,(I-\Pi)G\big)\overset d=\big(\Pi G,\,-(I-\Pi)G\big),\qquad\text{so}\qquad\E\big[(I-\Pi)G\mid\Pi G\big]=0 .
-\]
-Let $\tilde G$ be any estimator. Given the probes it is a function of $\Pi G$ (and possibly of independent randomness). Write $\tilde G-G=(\tilde G-\Pi G)-(I-\Pi)G$. By the last display the cross term has mean zero, so
-\[
-\E\|\tilde G-G\|^2=\E\|\tilde G-\Pi G\|^2+\E\|(I-\Pi)G\|^2\ \ge\ \E\|(I-\Pi)G\|^2=\Big(1-\frac kd\Big)\E\|G\|^2\ \ge\ 1-\frac Nd .
-\]
-The last equality uses $\E[\mathrm{vec}(G)\mathrm{vec}(G)^\top]=\frac1d\E\|G\|^2I$, which holds for rotation-invariant laws. Hence also $\max_{\|G\|=1}\err(\tilde G)\ge1-N/d$: the maximum over the unit sphere is at least the average over the uniform law on it. \qed
-
-\textbf{Facts used in the text.} (i) For dense probes, $k=N$ almost surely and the projection $\Pi G$ has error exactly $(1-N/d)\|G\|^2$ for every $G$~[3, Lemma~1]; $\Pi G$ is the minimum-norm solution of $\ip{E_j}{X}=y_j$, i.e.\ the least-squares solution for a general design, and the limit of ridge regression as the penalty goes to $0$. (ii) If $\E\Gh=G$ and $\E\|\Gh\|^2=\kappa\|G\|^2$, then $\E\|a\Gh-G\|^2=(a^2\kappa-2a+1)\|G\|^2$, which is minimal at $a=1/\kappa$ with value $(1-1/\kappa)\|G\|^2$ (also in our notes~[N]). For dense probes $\kappa=1+(d+1)/N$, so $1/\kappa=N/(N+d+1)$. A scalar factor $a$ with step size $\eta$ is the same SGD step as step size $a\eta$: scalar shrinkage only changes the step size.
-(iii) Under (P0), $\|G\|^2\approx d\tau^2$, so $\nu^2=\|G\|^2/N\approx d\tau^2/N$ and the Bayes factor is $\tau^2/(\tau^2+\nu^2)\approx N/(N+d)$, whatever $\tau^2$ is. The James--Stein estimate $(1-(d-2)\hat\nu^2/\|\Gh\|^2)\Gh$ has the same limit: by Theorem~\ref{thm:spike}, $\|\Gh\|^2/\|G\|^2\to1+d/N$ and $\hat\nu^2/\|G\|^2\to1/N$ in ratio, so its factor tends to $1-(d/N)/(1+d/N)=N/(N+d)$.
-(iv) \emph{Assumption (A1).} For a quadratic $f$ with Hessian $H$, $f(W\pm\sigma E)=f(W)\pm\sigma\ip{G}{E}+\frac{\sigma^2}2\ip{E}{HE}$, so the antithetic quotient in \eqref{eq:es} equals $\ip{E}{G}$ exactly, for every $\sigma$ (as in~[2,\,D]). For an $L$-smooth $f$, Taylor's theorem~[L, Lecture 2] gives $|f(W\pm\sigma E)-f(W)\mp\sigma\ip{G}{E}|\le\frac L2\sigma^2\|E\|^2$, so the quotient differs from $\ip{E}{G}$ by at most $\frac L2\sigma\|E\|^2$; if the Hessian is $\rho$-Lipschitz, the quadratic terms cancel and the error is at most $\frac\rho6\sigma^2\|E\|^3$.
-
-\subsection{Theorem~\ref{thm:risk}: exact error, proof, the three rates, and a bound for finite \texorpdfstring{$N$}{N}}
-\textbf{Exact error.} Let $x_i=\theta_i/(\nu\sqrt n)$, so that $x_i>\beta^{1/4}$ if and only if $N>N_i^\star$. Under the assumptions of Theorem~\ref{thm:risk}, the spectral step $\Sh(\Gh)$ satisfies, almost surely,
-\[
-\frac{\|\Sh(\Gh)-G\|^2}{\nu^2n}\to\sum_{i=1}^sR(x_i),\qquad
-R(x)=\begin{cases}x^2-\dfrac{(x^4-\beta)^2}{x^2(x^2+\beta)(x^2+1)},&x>\beta^{1/4}\ \text{(detected)},\\[0.6em] x^2,&x\le\beta^{1/4}\ \text{(lost)}.\end{cases}
-\]
-This is the curve of Figure~\ref{fig:risk}a.
-
-\emph{Proof.} By Theorem~\ref{thm:spike}, with $X=\sum_{i\le s}x_iu_iv_i^\top$ (the scaled SVD of $G$),
-\[
-\frac{\Gh}{\sqrt\alpha\,\nu\sqrt n}=\sqrt\alpha\,X+\frac{\Gamma}{\sqrt n}-\frac{\ip{\Gamma}{u}}{\sqrt n}u .
-\]
-This is the model $X'+\Gamma/\sqrt n$ of [4, 5] with $X'=\sqrt\alpha X-\ip{\Gamma}{u}u/\sqrt n$. Since $u=G/\|G\|$ lies in the span of the $u_iv_i^\top$, $X'$ has rank at most $s$; as $N\to\infty$, $\alpha\to1$ almost surely and $|\ip{\Gamma}{u}|/\sqrt n\to0$, so the singular values of $X'$ converge to $x_1,\dots,x_s$ and its singular vectors to those of $X$. For the model $X+\Gamma/\sqrt n$, the results of [5] give, for $x_i>\beta^{1/4}$,
-\[
-\hat\theta_i\to\sqrt{\Big(x_i+\frac1{x_i}\Big)\Big(x_i+\frac\beta{x_i}\Big)},\qquad
-\ip{\hat u_i}{u_i}^2\to c_i^2=\frac{x_i^4-\beta}{x_i^4+\beta x_i^2},\qquad
-\ip{\hat v_i}{v_i}^2\to\tilde c_i^2=\frac{x_i^4-\beta}{x_i^4+x_i^2},
-\]
-and for $x_i\le\beta^{1/4}$, $\hat\theta_i\to1+\sqrt\beta$ with asymptotically no correlation between the singular vectors. [4] shows that the loss of a shrinkage rule with values $\eta_i$ then converges to $\sum_i(x_i^2+\eta_i^2-2x_i\eta_ic_i\tilde c_i)$, that the minimizer is $\eta_i=x_ic_i\tilde c_i$, and that this equals the function $\varphi(\hat\theta_i)$ of Algorithm~1. The minimum is $x_i^2(1-c_i^2\tilde c_i^2)=R(x_i)$, and a direction that is not detected contributes $x_i^2$. These limits are continuous in the strengths $x_i$, so they are not changed by replacing $X$ with $X'$, nor by the factor $\sqrt\alpha\to1$. The condition $x_i>\beta^{1/4}$ reads $\theta_i^2N/(\|G\|^2n)>\sqrt{m/n}$, which is \eqref{eq:Nstar}. \qed
-
-The only new step is Theorem~\ref{thm:spike}, which puts the ZO estimate into the model of [4, 5]. We did not re-derive the limits of [4, 5]; Figure~\ref{fig:risk}a checks the final formula numerically.
-
-\textbf{The cost of a detected direction.} For $x>\beta^{1/4}$ we have $R(x)<x^2$, and also $R(x)<1+\beta$. To see the second bound, put $t=x^2$. It is equivalent to $(t-1-\beta)\,t\,(t+\beta)(t+1)<(t^2-\beta)^2$, and
-\[
-(t^2-\beta)^2-(t-1-\beta)\,t\,(t+\beta)(t+1)=(1-\beta+\beta^2)\,t^2+\beta(1+\beta)\,t+\beta^2>0 .
-\]
-As $x\to\infty$, $R(x)\to1+\beta$, since $(x^4-\beta)^2/(x^2(x^2+\beta)(x^2+1))=x^2-(1+\beta)+O(x^{-2})$. In the original units a detected direction costs $\nu^2nR(x_i)$, which is below $\min\{\theta_i^2,\ \nu^2(m+n)\}$ and tends to $\nu^2(m+n)$; this is the statement of Theorem~\ref{thm:risk}.
-
-\textbf{The three rates.} Divide by $\|G\|^2=N\nu^2$. (1) \emph{ZO estimate:} $(d+1)/N$ (the check above). (2) \emph{One-step shrinkage} (the spectral step): in the limit of Theorem~\ref{thm:risk},
-\[
-\frac{\|\Sh(\Gh)-G\|^2}{\|G\|^2}\to\frac nN\sum_{i\ \text{detected}}R(x_i)+\sum_{i\ \text{lost}}\frac{\theta_i^2}{\|G\|^2}\ <\ \frac{k(m+n)}N+\sum_{i\ \text{lost}}\frac{\theta_i^2}{\|G\|^2},
-\]
-where $k$ is the number of detected directions; if all $s$ directions are detected and strong, the error is close to $s(m+n)/N$. (3) \emph{Oracle:} its estimate lies in the span of the orthonormal matrices $u_iv_i^\top$, $i\le s$, which contains $G$, so its error is $\sum_{i\le s}\ip{u_iv_i^\top}{\Gh-G}^2$. For any fixed $U$, $\E\ip{\Gh-G}{U}^2=\frac1N\big(\E[\ip{E}{G}^2\ip{E}{U}^2]-\ip{G}{U}^2\big)$, and by Lemma~\ref{lem:fourth} below this is $\frac1N\big(\|G\|^2\|U\|^2+\ip{G}{U}^2+\frac2r\ip{U}{\mathcal K_GU}\big)$. For $U=u_iv_i^\top$ we have $\ip{G}{U}=\theta_i$ and $\mathcal K_GU=3\theta_i^2U$, so
-\[
-\frac{\E\|\tilde G_{\mathrm{oracle}}-G\|^2}{\|G\|^2}=\sum_{i\le s}\frac{\|G\|^2+(1+6/r)\theta_i^2}{N\|G\|^2}=\frac{s+1+6/r}{N}\quad\Big(\text{dense: }\frac{s+1}N\Big),
-\]
-exactly, for every $N$. The oracle pays $\nu^2$ per direction; the spectral step pays up to $\nu^2(m+n)$, the price of estimating the $m+n$ entries of the singular vectors. If $G$ is not exactly low rank, the oracle can project on the top $k$ directions only; it then pays about $k\nu^2$ plus the energy of the other directions, and we choose the best $k$ (Table~\ref{tab:realerr}).
-
-\begin{proposition}[Finite $N$]\label{prop:finite}
-Use dense probes, let $\mathrm{rank}(G)\le k$ and let $T_k$ be the truncation of the SVD to the top $k$ terms. Then always $\|T_k(\Gh)-G\|^2\le8k\|\Gh-G\|_\op^2$, and for every $t>0$, with probability at least $1-4e^{-t^2/2}$,
-\[
-\|\Gh-G\|_\op\le|\alpha-1|\,\theta_1+\sqrt\alpha\,\frac{\|G\|}{\sqrt N}\big(\sqrt{m}+\sqrt{n}+2t\big),\qquad\E(\alpha-1)^2=\frac2N .
-\]
-\end{proposition}
-\begin{proof}
-$T_k(\Gh)-G$ has rank at most $2k$, so its Frobenius norm is at most $\sqrt{2k}$ times its operator norm. By the triangle inequality and Weyl's inequality, $\|T_k(\Gh)-G\|_\op\le\hat\theta_{k+1}+\|\Gh-G\|_\op\le2\|\Gh-G\|_\op$, because $\theta_{k+1}=0$. For the second claim, Theorem~\ref{thm:spike} gives $\Gh-G=(\alpha-1)G+\sqrt\alpha\,\nu(\Gamma-\ip{\Gamma}{u}u)$ with $\|u\|_\op\le\|u\|=1$. A Gaussian matrix satisfies $\|\Gamma\|_\op\le\sqrt m+\sqrt n+t$ with probability at least $1-2e^{-t^2/2}$~[16], and $|\ip{\Gamma}{u}|\le t$ with probability at least $1-2e^{-t^2/2}$.
-\end{proof}
-So, with the rank known, the truncated estimate has relative error at most about $8k(\sqrt m+\sqrt n)^2/N\le16k(m+n)/N$ (up to the small terms), against $(d+1)/N$ without truncation: a cruder, non-asymptotic form of the rate $s(m+n)/N$.
-
-\subsection{Rank-\texorpdfstring{$r$}{r} probes: an exact split and the cost of a strong direction}\label{app:rankr}
-Write $G=U\Theta V^\top$ with orthonormal $U\in\R^{m\times s}$, $V\in\R^{n\times s}$ and $\Theta=\mathrm{diag}(\theta_1,\dots,\theta_s)$. For a rank-$r$ probe $E=AB^\top/\sqrt r$ split $A=U\alpha+A^\perp$ and $B=V\beta+B^\perp$, with $\alpha=U^\top A$, $\beta=V^\top B\in\R^{s\times r}$ (the parts inside the column and row spaces of $G$) and $A^\perp=(I-UU^\top)A$, $B^\perp=(I-VV^\top)B$ (the parts outside).
-
-\begin{thmonep}[Rank-$r$ probes: an exact split]\phantomsection\label{thm:onep}
-Assume (A1) and rank-$r$ probes. Then $y_j=\tr(\alpha_j^\top\Theta\beta_j)/\sqrt r$ depends only on $(\alpha_j,\beta_j)$, which are independent of $(A_j^\perp,B_j^\perp)$, and
-\begin{gather*}
-\Gh=USV^\top+UX^\top+YV^\top+Z,\qquad S=\frac1N\sum_j\frac{y_j}{\sqrt r}\alpha_j\beta_j^\top,\qquad Z=\frac1N\sum_j\frac{y_j}{\sqrt r}A_j^\perp B_j^{\perp\top},\\
-X=\frac1N\sum_j\frac{y_j}{\sqrt r}B_j^\perp\alpha_j^\top,\qquad Y=\frac1N\sum_j\frac{y_j}{\sqrt r}A_j^\perp\beta_j^\top .
-\end{gather*}
-Given the inside parts $(\alpha_j,\beta_j)_{j\le N}$:
-(i) $X\overset d=\Gamma_XM_X^{1/2}$, where $\Gamma_X\in\R^{n\times s}$ has i.i.d.\ $N(0,I-VV^\top)$ columns and $M_X=\frac1{N^2}\sum_j\frac{y_j^2}r\alpha_j\alpha_j^\top$, with $\E M_X=\frac1N\big(\|G\|^2I_s+\frac2r\Theta^2\big)$; the same holds for $Y$, with $\beta$ and $U$ in place of $\alpha$ and $V$.
-(ii) The joint law of $(Z,X,Y)$ does not change under $(Z,X,Y)\mapsto(Q_1ZQ_2^\top,Q_2X,Q_1Y)$ for orthogonal $Q_1$, $Q_2$ that fix $U$ and $V$, and every entry of $Z$ in orthonormal bases of the complements has variance $\|G\|^2/N$.
-(iii) For dense probes the same split holds, but $X$, $Y$ and $Z$ are Gaussian given $y$, with i.i.d.\ entries of variance $\frac1{N^2}\sum_jy_j^2$ in their subspaces (Theorem~\ref{thm:spike}); there is no term $\frac2r\Theta^2$.
-\end{thmonep}
-So, as for dense probes, $\Gh$ is $G$ plus noise of variance $\nu^2=\|G\|^2/N$ outside the row and column spaces of $G$. Two things differ. The noise in the \emph{tangent} directions $u_ix^\top$ and $yv_i^\top$ ($x\perp V$, $y\perp U$) has the larger variance $\nu^2(1+2\theta_i^2/(r\|G\|^2))$, up to $3\nu^2$ for $r=1$. And $Z$, a sum of $N$ random matrices of rank $r$, is not Gaussian; it is close to Gaussian only when each term is small, that is, for $N\gg\min(m,n)$ (see ``Heavy tails'' below).
-
-\emph{Proof.} $\ip{AB^\top}{U\Theta V^\top}=\tr(V^\top BA^\top U\Theta)=\tr(\beta\alpha^\top\Theta)$. The columns of $A$ are i.i.d.\ $N(0,I_m)$, and $U^\top a$ and $(I-UU^\top)a$ are uncorrelated jointly Gaussian vectors, hence independent; the same holds for $B$. Expanding $(U\alpha_j+A_j^\perp)(V\beta_j+B_j^\perp)^\top$ gives the split. (i) Given the inside parts, $X=\sum_jB_j^\perp c_j$ with fixed $c_j=\frac{y_j}{N\sqrt r}\alpha_j^\top$, and the $B_j^\perp$ are independent with i.i.d.\ $N(0,I-VV^\top)$ columns. So $X$ is Gaussian with $\mathrm{Cov}(Xe_i,Xe_k)=(I-VV^\top)\,(M_X)_{ik}$, $M_X=\sum_jc_j^\top c_j$. For the mean, write $\alpha=(\alpha_1,\dots,\alpha_r)$ and $\beta=(\beta_1,\dots,\beta_r)$ by columns; given $\alpha$, $\E_\beta y^2=\frac1r\sum_k\|\Theta\alpha_k\|^2$, and Isserlis' formula $\E[(a^\top\Theta^2a)aa^\top]=\tr(\Theta^2)I+2\Theta^2$ gives
-\[
-\E[y^2\alpha\alpha^\top]=\tfrac1r\Big[r\big(\tr(\Theta^2)I+2\Theta^2\big)+r(r-1)\tr(\Theta^2)I\Big]=r\|G\|^2I+2\Theta^2,
-\]
-so $\E M_X=\frac1{Nr}\E[y^2\alpha\alpha^\top]=\frac1N(\|G\|^2I+\frac2r\Theta^2)$. (ii) Given the inside parts, the $(A_j^\perp,B_j^\perp)$ are independent and their laws do not change under $Q_1$ and $Q_2$. For unit $e\perp U$ and $e'\perp V$, $e^\top A^\perp$ and $B^{\perp\top}e'$ are independent $N(0,I_r)$ vectors given the inside parts, so $\E(e^\top Ze')^2=\frac1N\E\big[\frac{y^2}r\cdot r\big]=\|G\|^2/N$. (iii) For a dense $E$ the four blocks $U^\top EV$, $U^\top E(I-VV^\top)$, $(I-UU^\top)EV$ and $(I-UU^\top)E(I-VV^\top)$ are independent Gaussian, and $y$ depends only on the first. \qed
-
-\begin{propthreep}[Rank-$r$ probes: the cost of a strong direction]\phantomsection\label{prop:threep}
-In the setting of Theorem~1$'$, let $\theta_i$ be a simple singular value of $G$ that is large compared with $\|\Gh-G\|_\op$ and with its gaps to the other $\theta_k$. To first order in $\|\Gh-G\|_\op/\theta_i$, the $i$-th singular component of $\Gh$ differs from $\theta_iu_iv_i^\top$ by $Ye_i\,v_i^\top+u_i\,(Xe_i)^\top$ plus terms inside the span of $U$ and $V$, and
-\[
-\E\big(\|Xe_i\|^2+\|Ye_i\|^2\big)=(m+n-2s)\,\nu^2\Big(1+\frac{2\theta_i^2}{r\|G\|^2}\Big),\qquad\nu^2=\frac{\|G\|^2}N .
-\]
-For dense probes the bracket is $1$, and $(m+n)\nu^2$ is the limit of the cost in Theorem~\ref{thm:risk} as $\theta_i$ grows. So when all $s$ directions are strong, the relative error of the spectral step is about $(s+2/r)(m+n)/N$, against $s(m+n)/N$ for dense probes.
-\end{propthreep}
-\emph{Proof.} Write $\Gh=G+\Delta$. For a simple, well-separated $\theta_i$, first-order perturbation theory gives $\hat u_i=u_i+\frac1{\theta_i}(I-UU^\top)\Delta v_i+w_i$ and $\hat v_i=v_i+\frac1{\theta_i}(I-VV^\top)\Delta^\top u_i+w_i'$, with $w_i\in\mathrm{span}(U)$, $w_i'\in\mathrm{span}(V)$, up to $O(\|\Delta\|_\op^2/\theta_i^2)$. By Theorem~1$'$, $(I-UU^\top)\Delta v_i=Ye_i$ and $(I-VV^\top)\Delta^\top u_i=Xe_i$, since $Zv_i=0$ and $Z^\top u_i=0$. Hence $\hat s_i\hat u_i\hat v_i^\top-\theta_iu_iv_i^\top=Ye_iv_i^\top+u_i(Xe_i)^\top+(\text{terms in the span of }U\text{ and }V)$, and the two displayed terms are orthogonal to each other and to the rest. Finally $\E\|Xe_i\|^2=\tr(I-VV^\top)\,(\E M_X)_{ii}=(n-s)(\|G\|^2+\frac2r\theta_i^2)/N$, and the same with $m-s$ for $Y$. Summing over $i$ with $\sum_i\theta_i^2=\|G\|^2$ gives $(s+2/r)(m+n)\nu^2$ to leading order. \qed
-
-This first-order argument does not need $Z$ to be Gaussian, only $\theta_i\gg\|\Gh-G\|_\op$. Table~\ref{tab:rankr} compares it with the simulations of Figure~\ref{fig:risk}a and Figure~\ref{fig:probes}, where all three directions are found from about $N=2500$ on. What remains open for rank-$r$ probes is the detection threshold: at small $N$ the bulk $Z$ has heavy tails, and the extra tangent noise along $u_i$ and $v_i$ can itself create an outlier. An exact threshold would need the singular value law of $Z$ (free probability), so we measure the threshold from the data instead; random signs keep both effects (Section~\ref{sec:null}).
-
-\begin{table}[H]
-\centering\small
-\caption{Relative error of one-step shrinkage with the measured threshold (setting of Figure~\ref{fig:risk}a, $s=3$, $m+n=200$, 20 draws) against the strong-direction formula $(s+2/r)(m+n)/N$ of Proposition~3$'$.}\label{tab:rankr}
-\begin{tabular}{lcccccc}
-\toprule
- & \multicolumn{2}{c}{dense} & \multicolumn{2}{c}{rank 4} & \multicolumn{2}{c}{rank 1}\\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
-$N$ & measured & $s(m+n)/N$ & measured & $(s+\frac12)(m+n)/N$ & measured & $(s+2)(m+n)/N$\\
-\midrule
-\tabin{tab_rankr}
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Rank-one probes: noise covariance, heavy tails, and the empirical null}
-\begin{lemma}[Fourth moment of rank-$r$ probes]\label{lem:fourth}
-Let $E=AB^\top/\sqrt r$ be one rank-$r$ probe, and let $G$, $U$, $V\in\R^{m\times n}$ be fixed. Then
-\[
-\E\big[\ip{E}{G}^2\ip{E}{U}\ip{E}{V}\big]=\|G\|^2\ip{U}{V}+2\ip{G}{U}\ip{G}{V}+\frac2r\ip{V}{\mathcal K_GU},
-\]
-where $\mathcal K_GU:=GG^\top U+UG^\top G+GU^\top G$, and the last term is absent for dense probes. $\mathcal K_G$ is a symmetric linear map with $0\preceq\mathcal K_G\preceq3\|G\|_{\op}^2I$, and $\tr(\mathcal K_G)=(m+n+1)\|G\|^2$.
+So under (A1) the naive estimate \eqref{eq:naive} satisfies $\E\Gh=G$, $\E\|\Gh-G\|^2=D_r\|G\|^2/N$ and $\E\|\Gh\|^2=\kappa\|G\|^2$.
 \end{lemma}
-\emph{Proof.} Fix $X\in\R^{m\times n}$. Given $A$, the variable $\ip{E}{X}=\ip{X^\top A}{B}/\sqrt r$ is Gaussian with variance $\tr(A^\top SA)/r$, where $S=XX^\top$. The $r$ columns of $A$ are independent and $\E(a^\top Sa)^2=\tr(S)^2+2\tr(S^2)$, so
+\begin{proof}
+Let $a_k,b_k$ be the columns of $A,B$ and $E^{(k)}=a_kb_k^\top$, so that $E=r^{-1/2}\sum_kE^{(k)}$. The entries of $E^{(k)}$ have mean zero and unit variance and are uncorrelated. This gives the first identity.
+
+For the second identity take first $r=1$, $E=ab^\top$. For a fixed vector $u$ and $b\sim N(0,I_d)$ we have $\E\,(b^\top u)^2\|b\|^2=(d+2)\|u\|^2$. Use this for $b$ with $u=X^\top a$, and then for $a$ with $u$ equal to each column of $X$:
 \[
-\E\ip{E}{X}^4=\frac3{r^2}\E\tr(A^\top SA)^2=3\|X\|^4+\frac6r\tr\big(XX^\top XX^\top\big).
+\E\,(a^\top Xb)^2\|a\|^2\|b\|^2=(d+2)\,\E\,\|X^\top a\|^2\|a\|^2=(d+2)^2\|X\|^2 .
 \]
-The left-hand side of the lemma is the symmetric 4-linear form with this diagonal, evaluated at $(G,G,U,V)$. Polarization turns $3\|X\|^4$ into the first two terms, and $\tr(XX^\top XX^\top)$ into
+For general $r$, expand $\ip XE^2\|E\|^2=r^{-2}\sum_{k,l,p,q}\ip X{E^{(k)}}\ip X{E^{(l)}}\ip{E^{(p)}}{E^{(q)}}$. The matrices $E^{(k)}$ are independent and $-E^{(k)}$ has the law of $E^{(k)}$, so a term has mean zero unless its indices are equal in pairs. The $r$ terms with $k=l=p=q$ have mean $(d+2)^2\|X\|^2$. The $r(r-1)$ terms with $k=l\neq p=q$ have mean $d^2\|X\|^2$. The $2r(r-1)$ terms with $k=p\ne l=q$ or $k=q\ne l=p$ have mean $\|X\|^2$. In total,
 \[
-\tfrac13\big[\tr(GG^\top UV^\top)+\tr(G^\top GU^\top V)+\tr(GU^\top GV^\top)\big]=\tfrac13\ip{V}{\mathcal K_GU}.
-\] Next, $\ip{U}{\mathcal K_GU}=\|G^\top U\|^2+\|UG^\top\|^2+\tr((U^\top G)^2)$ and $|\tr((U^\top G)^2)|\le\|U^\top G\|^2=\|G^\top U\|^2$, which gives both bounds. Finally, the three parts of $\mathcal K_G$ have traces $n\|G\|^2$, $m\|G\|^2$ and $\sum_{a,b}G_{ab}^2=\|G\|^2$. \qed
-
-\begin{proposition}[Noise covariance for rank-$r$ probes]\label{prop:cov}
-Assume (A1) and rank-$r$ probes. Then
-\[
-N\,\E\big[(\Gh-G)(\Gh-G)^\top\big]=\Big(n+\frac2r\Big)\|G\|^2\,I_m+\Big(\frac{2n}{r}+1+\frac2r\Big)GG^\top\qquad(\text{dense probes: }n\|G\|^2I_m+GG^\top).
+\E\,\ip XE^2\|E\|^2=\Big[\frac{(d+2)^2}r+\Big(1-\frac1r\Big)(d^2+2)\Big]\|X\|^2=(D_r+1)\|X\|^2 .
 \]
-The white part (first term) hardly depends on $r$, which is why the total error does not~[2]; the second term is about $2n/r$ times larger than for dense probes, so along the singular directions of $G$ the variance grows by about $1+\frac2r\theta_i^2/\|G\|^2$, up to $3$ for $r=1$.
-\end{proposition}
-\emph{Proof.} Since $\E\,y_jE_j=G$ and the $N$ terms are independent, $N\,\E[(\Gh-G)(\Gh-G)^\top]=\E[y^2EE^\top]-GG^\top$ for one probe $E$ and $y=\ip{E}{G}$. The $(a,b)$ entry of $\E[y^2EE^\top]$ is
+Finally, $\Gh$ is the mean of $N$ independent copies of $\ip GE E$. This matrix has mean $G$ by the first identity, and $\E\|\ip GEE-G\|^2=\E\,\ip GE^2\|E\|^2-\|G\|^2=D_r\|G\|^2$ by the second.
+\end{proof}
+For an $m\times n$ matrix and $r=1$ the same proof gives $(m+2)(n+2)$ in place of $(d+2)^2$.
+
+\subsection{Proof of Proposition~\ref{prop:id}}
+Part (b) is the exact-recovery result of~[12] for rank-one projections with Gaussian vectors; it holds for all matrices of rank at most $s$ at once. We prove part (a). For dense Gaussian probes it is in~[13]; the same count of dimensions works for the low-rank probes of EGGROLL. We use standard facts about semialgebraic sets~[14, Chapters~2 and~9]:
+\begin{itemize}[leftmargin=2.6em]
+\item[(F1)] The image of a semialgebraic set $S$ under a polynomial map is semialgebraic, of dimension at most $\dim S$.
+\item[(F2)] If $S\subset\R^p\times\R^q$ is semialgebraic and all its fibres $\{y:(x,y)\in S\}$ have dimension at most $k$, then $\dim S\le\dim\pi(S)+k$, where $\pi$ is the projection on $\R^p$.
+\item[(F3)] A semialgebraic subset of $\R^n$ of dimension less than $n$ has Lebesgue measure zero. The zero set of a nonzero polynomial on $\R^n$ has dimension at most $n-1$.
+\item[(F4)] The $d\times d$ matrices of rank at most $k$ form an algebraic set of dimension $k(2d-k)$.
+\end{itemize}
+\begin{proof}[Proof of (a)]
+A probe is a point $p=(A,B)\in\R^{2dr}$, and $q(p,M)=\tr(A^\top MB)=\sqrt r\,\ip EM$ is a polynomial in $(p,M)$. Let
 \[
-\textstyle\sum_c\E\big[\ip{E}{G}^2\ip{E}{e_ae_c^\top}\ip{E}{e_be_c^\top}\big].
+\mathcal V=\{M\in\R^{d\times d}:\ \rank M\le2s,\ \|M\|=1\}.
 \]
-Apply Lemma~\ref{lem:fourth} with $U=e_ae_c^\top$, $V=e_be_c^\top$ and sum over $c$: the first term gives $n\|G\|^2\delta_{ab}$, the second $2(GG^\top)_{ab}$, and the third $\frac2r\big[n(GG^\top)_{ab}+\|G\|^2\delta_{ab}+(GG^\top)_{ab}\big]$. Subtracting $GG^\top$ gives the claim. \qed
-
-We also checked the formula by Monte Carlo ($6\times9$, rank-2 $G$, $4\cdot10^5$ samples): the largest entrywise deviation, relative to the largest entry, is below $1\%$ for $r=1,2,8$.
-
-\textbf{Heavy tails.} The covariance does not show a second effect of low-rank probes. Each rank-one probe contributes to $\Gh$ the rank-one matrix $y_ja_jb_j^\top/N$, of operator norm about $|y_j|\sqrt{mn}/N$. Relative to the noise edge $\nu(\sqrt m+\sqrt n)$ this is $\frac{|y_j|}{\|G\|}\cdot\frac{\sqrt{mn}}{(\sqrt m+\sqrt n)\sqrt N}$, which is small for all $j$ only if $N$ is much larger than $\min(m,n)$.
-
-\textbf{Why sign flips give an empirical null (dense probes).} Let $\epsilon_j$ be independent random signs. By the decomposition in the proof of Theorem~\ref{thm:spike},
+The matrices of rank at most $2s$ form a cone of dimension $2s(2d-2s)$ by (F4), so $\dim\mathcal V=4s(d-s)-1$. Fix $M\in\mathcal V$. The polynomial $q(\cdot,M)$ is not zero: if $M_{ab}\ne0$, take $A=e_ae_1^\top$ and $B=e_be_1^\top$. So its zero set $Z_M\subset\R^{2dr}$ has dimension at most $2dr-1$ by (F3). Let
 \[
-\frac1N\sum_j\epsilon_jy_jE_j=\|G\|\Big(\frac1N\sum_j\epsilon_jz_j^2\Big)u+\frac{\|G\|}{N}\sum_j(\epsilon_jz_j)E_j^\perp .
+\mathcal S=\{(M,p_1,\dots,p_N):\ M\in\mathcal V,\ q(p_j,M)=0\ \text{for all }j\le N\}.
 \]
-The variables $\epsilon_jz_j$ are again i.i.d.\ $N(0,1)$ and independent of the $E_j^\perp$, so the second term has exactly the law of the noise term of $\Gh$. The first term has mean zero and its coefficient has variance $3/N$. Its operator norm is about $\theta_1\sqrt{3/N}$, which is below the detection level $\nu(mn)^{1/4}$ of Theorem~\ref{thm:risk} as soon as $(mn)^{1/4}>\sqrt3$. So it does not move the top singular value. For rank-one probes we rely on simulation: in the setting of Figure~\ref{fig:risk} the sign-flip ratio is within $4\%$ of the true ratio at every $N$.
-
-\subsection{Proofs of Theorem~\ref{thm:conv} and Proposition~\ref{prop:split}}
-\textbf{One step.} For an $L$-smooth $f$, $f(W-\eta U)\le f(W)-\eta\ip{G}{U}+\frac{L\eta^2}2\|U\|^2$~[L, Lecture 2]. With the expectation over the probes of this step and \eqref{eq:C},
+The fibre of $\mathcal S$ over $M$ is $Z_M^N$, of dimension at most $N(2dr-1)$. By (F2),
 \[
-\E f(W-\eta U)\le f(W)-\Big(\eta a-\frac{L\eta^2}2\,b\Big)\|G\|^2 ,
+\dim\mathcal S\ \le\ 4s(d-s)-1+N(2dr-1)\ =\ 2drN-1-\big(N-4s(d-s)\big)\ <\ 2drN .
 \]
-and $\eta=a/(Lb)$ gives the decrease $\frac{a^2}{2Lb}\|G\|^2=\frac q{2L}\|G\|^2$. By the Cauchy--Schwarz inequality, $a\|G\|^2\le\E\ip{G}{U}\le\|G\|\,(\E\|U\|^2)^{1/2}\le\sqrt b\,\|G\|^2$, so $q\le1$, with equality for $U=G$.
+Let $\mathcal B\subset\R^{2drN}$ be the set of probes $(p_1,\dots,p_N)$ for which some $M\in\mathcal V$ has $\ip{E_j}M=0$ for all $j$. It is the projection of $\mathcal S$, so $\dim\mathcal B<2drN$ by (F1), and $\mathcal B$ has probability zero by (F3), because the probes have a density.
 
-\textbf{Proof of Theorem~\ref{thm:conv}.} Let $\delta_t=\E f(W_t)-f^\star$. Since the probes of step $t$ are independent of $W_t$, the assumed decrease gives
-\[
-\delta_{t+1}\le\delta_t-\tfrac q{2L}\,\E\|\nabla f(W_t)\|^2 .
-\] (i) Summing over $t<T$ gives $\frac q{2L}\sum_{t<T}\E\|\nabla f(W_t)\|^2\le\delta_0-\delta_T\le f(W_0)-f^\star$. (ii) Under PL, $\E\|\nabla f(W_t)\|^2\ge2\mu\delta_t$, so $\delta_{t+1}\le(1-q\mu/L)\delta_t$; note $q\mu/L\le1$. (iii) Strong convexity gives $\frac\mu2\|W-W^\star\|^2\le f(W)-f^\star$. Finally, for the ZO estimate under (A1), $\E\Gh=G$ gives $a=1$, and $\E\|\Gh\|^2=\|G\|^2+\E\|\Gh-G\|^2=\kappa\|G\|^2$ with $\kappa=1+(d+1)/N$ for dense probes (Theorem~\ref{thm:spike}) and $\kappa=1+(d+1+2(m+n+1)/r)/N$ for rank-$r$ probes (the trace of Proposition~\ref{prop:cov}). This is the standard analysis of SGD under a relative noise condition~[L, Lecture 10; 28]: because the noise vanishes where the gradient does, a fixed step size suffices.
+Now take probes outside $\mathcal B$. If $X$ and $G$ have rank at most $s$ and the same slopes, then $M=X-G$ has rank at most $2s$ and $\ip{E_j}M=0$ for all $j$. If $M\ne0$, then $M/\|M\|\in\mathcal V$ contradicts the choice of the probes. So $X=G$.
+\end{proof}
+\textbf{Remarks.} (1) The exceptional set $\mathcal B$ does not depend on $G$: the same probes work for all matrices of rank at most $s$. For one fixed $G$, the same count with the set $\{X\ne G:\rank X\le s\}$, of dimension $s(2d-s)$, in place of $\mathcal V$ shows that $N\ge s(2d-s)+1$ probes are enough. (2) Fewer than $s(2d-s)$ slopes are not enough: for almost all probes, the matrices of rank $s$ that fit them form a set of positive dimension around $G$. So the order $sd$ cannot be improved. (3) The estimate in (a) is a non-convex problem and needs the rank $s$ (an upper bound is enough). Alternating least squares solved it in all our draws from $N=\numArank$ on for $d=100$ (Table~\ref{tab:a}), and with $N\le\numCrankhi\,s(2d-s)<4s(d-s)$ for all $d$ of Table~\ref{tab:c}. It has guarantees for rank-one probes with more of them~[16].
 
-\textbf{Proof of Proposition~\ref{prop:split}.} Condition on the first half of the probes. Then $P$, $k$ and $\rho=\|P(G)\|^2/\|G\|^2$ are fixed, and $\Gh_B$ is independent of them, with $\E\Gh_B=G$ and, for dense probes, covariance $\frac2N\big(\|G\|^2I+\mathrm{vec}(G)\mathrm{vec}(G)^\top\big)$ (Lemma~\ref{lem:fourth} with $1/r=0$). $P$ is the orthogonal projection onto the $k^2$-dimensional space $\{U_kXV_k^\top\}$, so
-\begin{align*}
-\E\ip{G}{U}&=\ip{G}{P(G)}+w\ip{G}{G-P(G)}=\big(\rho+w(1-\rho)\big)\|G\|^2,\\
-\E\|P(\Gh_B)\|^2&=\|P(G)\|^2+\tfrac2N\big(k^2\|G\|^2+\|P(G)\|^2\big)\le(\rho+\varepsilon)\|G\|^2,\\
-\E\|\Gh_B-P(\Gh_B)\|^2&=\|G-P(G)\|^2+\tfrac2N\big((d-k^2)\|G\|^2+\|G-P(G)\|^2\big)\le\kappa'\|G\|^2 .
-\end{align*}
-The two parts of $U$ are orthogonal, so $\E\|U\|^2\le(\rho+\varepsilon+w^2\kappa')\|G\|^2=(\rho+\varepsilon+1)\|G\|^2$. With $c=L\eta=w/(1+\varepsilon)$, the one-step bound gives the decrease $\frac1Lh(\rho)\|G\|^2$, where
+\subsection{Proof of Theorem~\ref{thm:main}}
+\begin{proof}
+\emph{(i) and (ii).} Let $\bar W_0=W_0$ and $\bar W_{t+1}=\bar W_t-\frac1L\nabla F(\bar W_t)$ be the iterates of gradient descent. Suppose $W_t=\bar W_t$. Then $\nabla F(W_t)$ has rank at most $s$ by (A2), and by Proposition~\ref{prop:id}(a) the probes of step $t$ give $\Gs(W_t)=\nabla F(W_t)$, except on an event of probability zero. So $W_{t+1}=\bar W_{t+1}$. By induction, with probability one, $W_t=\bar W_t$ for all $t$. For gradient descent with step $1/L$, $L$-smoothness gives~[L]
 \[
-h(\rho)=c\big(\rho+w(1-\rho)\big)-\tfrac{c^2}2(\rho+\varepsilon+1).
+F(W_{t+1})\le F(W_t)-\frac1{2L}\|\nabla F(W_t)\|^2 .
 \]
-$h$ is linear in $\rho$ with slope $c(1-w)-c^2/2\ge0$, because $c\le w\le1/\sqrt3$ when $N\le d$ (then $\kappa'\ge3$). So $h(\rho)\ge h(0)=cw-\frac{c^2}2(1+\varepsilon)=\frac{w^2}{2(1+\varepsilon)}=\frac1{2(1+\varepsilon)\kappa'}$ for every $\rho\in[0,1]$, and averaging over the first half gives the claim. For rank-$r$ probes, Lemma~\ref{lem:fourth} adds $\frac2r\mathcal K_G$ to the covariance; since $0\preceq\mathcal K_G\preceq3\|G\|_{\op}^2I$ and $\tr(\mathcal K_G)=(m+n+1)\|G\|^2$, the same proof holds with $\varepsilon=2((1+6/r)k^2+1)/N$ and $\kappa'=1+2(d+1+2(m+n+1)/r)/N$. A larger $\rho$ gives a larger decrease, up to $\frac c L(1-\frac c2(2+\varepsilon))\|G\|^2\approx\frac wL\|G\|^2$ at $\rho=1$, about $2\sqrt{\kappa'}$ times the guarantee.
+Summing over $t<T$ gives $\sum_{t<T}\|\nabla F(W_t)\|^2\le2L\Delta_0$, which is (i). With the PL inequality, $F(W_{t+1})-F^\star\le(1-\mu/L)(F(W_t)-F^\star)$, which is (ii). With Proposition~\ref{prop:id}(b), each step is exact with probability at least $1-e^{-cN}$, hence all $T$ steps with probability at least $1-Te^{-cN}$.
 
-\subsection{The window: Proposition~\ref{prop:ceiling} and its proof}
-\begin{proposition}[What a perfect estimate can gain]\label{prop:ceiling}
-Assume (A1), probes of rank $r$ (dense: $1/r=0$), and a quadratic $f$ with Hessian $H\succeq0$ and $\ip{G}{HG}>0$. With the best step size, one step $W-\eta U$ decreases $f$ in expectation by $\Delta(U)=(\E\ip{G}{U})^2/(2\,\E\ip{U}{HU})$. For the ZO estimate,
+\emph{(iii).} Let $G_t=\nabla F(W_t)$ and let $\Gh_t$ be the naive estimate at step $t$. By $L$-smoothness,
+$F(W_{t+1})\le F(W_t)-\eta\ip{G_t}{\Gh_t}+\frac{L\eta^2}2\|\Gh_t\|^2$. The probes of step $t$ are independent of $W_t$, so by Lemma~\ref{lem:naive}, with $\eta=1/(L\kappa)$,
 \[
-\frac{\Delta(G)}{\Delta(\Gh)}=1+\frac{1+T+2S/r}{N},\qquad T=\frac{\tr(H)\,\|G\|^2}{\ip{G}{HG}},\qquad S=\frac{\tr(H\mathcal K_G)}{\ip{G}{HG}}\in[0,3T],
+\E[F(W_{t+1})\mid W_t]\ \le\ F(W_t)-\eta\Big(1-\frac{L\eta\kappa}2\Big)\|G_t\|^2\ =\ F(W_t)-\frac1{2L\kappa}\|G_t\|^2 .
 \]
-and no unbiased estimator $U$ has $\Delta(U)>\Delta(G)$.
-\end{proposition}
-For a quadratic, $f(W-\eta U)-f(W)=-\eta\ip{G}{U}+\frac{\eta^2}2\ip{U}{HU}$. Taking expectations and maximizing over $\eta$ gives $\Delta(U)=(\E\ip{G}{U})^2/(2\,\E\ip{U}{HU})$. For $U=G$ this is $\|G\|^4/(2\ip{G}{HG})$. For $U=\Gh$ we have $\E\Gh=G$ and, by independence of the probes,
-\begin{align*}
-\E\ip{\Gh}{H\Gh}&=\Big(1-\frac1N\Big)\ip{G}{HG}+\frac1N\E\big[\ip{G}{E}^2\ip{E}{HE}\big]\\
-&=\Big(1+\frac1N\Big)\ip{G}{HG}+\frac1N\Big(\tr(H)\|G\|^2+\frac2r\tr(H\mathcal K_G)\Big).
-\end{align*}
-The second equality is Lemma~\ref{lem:fourth}, applied to $\ip{E}{HE}=\sum_a\ip{E}{Q_a}\ip{E}{HQ_a}$ for an orthonormal basis $(Q_a)$. Dividing by $\ip{G}{HG}$ gives $\Delta(G)/\Delta(\Gh)=1+(1+T+2S/r)/N$ with
+Summing gives the first bound. With PL, $\E F(W_{t+1})-F^\star\le(1-\frac\mu{L\kappa})(\E F(W_t)-F^\star)$. Gradient descent guarantees the decrease $\frac1{2L}\|G_t\|^2$ per step. The naive method guarantees $1/\kappa$ of it for $2N$ evaluations, so it needs $2N\kappa=2(N+D_r)$ evaluations for the same decrease.
+
+\emph{Sharpness.} Let $F(W)=\frac12\|W-W^\star\|^2$. Then $G_t=W_t-W^\star$, $F(W_t)-F^\star=\frac12\|G_t\|^2$ and $G_{t+1}=G_t-\eta_t\Gh_t$. By Lemma~\ref{lem:naive},
 \[
-S=\frac{\tr(H\mathcal K_G)}{\ip{G}{HG}},\qquad0\le S\le\frac{3\|G\|_{\op}^2}{\|G\|^2}\,T\le3T,
+\E\big[\|G_{t+1}\|^2\mid W_t\big]=(1-2\eta_t+\eta_t^2\kappa)\|G_t\|^2\ \ge\ (1-1/\kappa)\|G_t\|^2 ,
 \]
-because $0\preceq\mathcal K_G\preceq3\|G\|_{\op}^2I$ and $H\succeq0$. If $U$ is unbiased, $\E\ip{G}{U}=\|G\|^2$ and $\E\ip{U}{HU}=\ip{G}{HG}+\E\ip{U-G}{H(U-G)}\ge\ip{G}{HG}$ because $H\succeq0$; hence $\Delta(U)\le\Delta(G)$. \qed
+with equality for $\eta_t=1/\kappa$. So $\E F(W_T)-F^\star\ge(1-1/\kappa)^T\Delta_0$ for all step sizes, even if they depend on the past. To reduce $F-F^\star$ by a factor $\varepsilon$, the naive method needs $T\ge\ln(1/\varepsilon)/(-\ln(1-1/\kappa))\ge(\kappa-1)\ln(1/\varepsilon)$ steps, that is at least $2N(\kappa-1)\ln(1/\varepsilon)=2D_r\ln(1/\varepsilon)\ge2d^2\ln(1/\varepsilon)$ function evaluations, for every $N$. The shrunk estimate needs one step, $8s(d-s)$ evaluations, when $\rank(W_0-W^\star)\le s$.
+\end{proof}
 
-The identity for dense probes also appears in our notes~[N]; [14] gives a bound of the same kind in terms of the effective rank of the Hessian. Lemma (ED) of~[L] bounds the same quantity with $L\,\E\|U\|^2\ge\E\ip{U}{HU}$; for $U=\Gh$ this charges the noise $L\frac{d+1}N\|G\|^2$ instead of $\frac1N\tr(H)\|G\|^2$. Since $\ip{G}{HG}\le\lambda_{\max}(H)\|G\|^2$, we always have $T\ge\tr(H)/\lambda_{\max}(H)$.
+\subsection{When is the naive method slow? The role of the curvature}\label{app:curv}
+Theorem~\ref{thm:main}(iii) uses only $L$-smoothness. Its bound is attained when $F$ has the same curvature in all directions. If $F$ is curved in few directions, the naive method is faster.
 
-\textbf{The rank term.} $S$ is the curvature along the directions that share their row space or their column space with $G$. For $H=hI$, $S=m+n+1$ by Lemma~\ref{lem:fourth}, far below $T=d$. In the network of Appendix~\ref{app:exp} (all weight matrices are probed together, and the term is summed over them), $2S/T$ is $0.20$ at initialization and $0.08$ and $0.07$ later, so there the dense formula is accurate within $7$ to $20\%$. We checked the identity by Monte Carlo on a small quadratic (a random $H\succeq0$; $r=1,2,8$ and dense: within $0.2\%$; \texttt{check\_descent\_formulas.py}).
-
-\textbf{Example: a smaller error can give a worse step, also without bias.} Take a $2\times2$ matrix with $G=e_1e_1^\top$, $N=32$, and $H=\mathrm{diag}(1,1,1,100)$ in the coordinates $(W_{11},W_{12},W_{21},W_{22})$. Compare $\Gh$ with the control variate $U_{\mathrm{cv}}=v+\frac1N\sum_j\ip{E_j}{G-v}E_j$ of SVRG type~[L, Lecture 11], where $v=G-\frac12e_2e_2^\top$ is the exact gradient at the snapshot $W-\frac1{200}e_2e_2^\top$. Both are unbiased, and $U_{\mathrm{cv}}-G$ is the noise of a ZO estimate of $G-v$. By Lemma~\ref{lem:fourth}, for probes of rank $r$,
+\textbf{A linear layer.} Let $F(W)=\frac12\|(W-W^\star)\Sigma^{1/2}\|^2$, with $\Sigma\in\R^{d\times d}$ symmetric positive semidefinite. This is the squared loss of the layer $x\mapsto Wx$ against the teacher $W^\star$, when the inputs $x$ have second-moment matrix $\Sigma$. Here $\nabla F(W)=(W-W^\star)\Sigma$ and $L=\|\Sigma\|_{\mathrm{op}}$. Gradient descent keeps $\rank(W_t-W^\star)\le\rank(W_0-W^\star)$, so (A2) holds with $s=\rank(W_0-W^\star)$. Let $\rho=\tr(\Sigma)/\|\Sigma\|_{\mathrm{op}}\in[1,d]$ be the effective rank of $\Sigma$. For $r=1$ and $E=ab^\top$, taking the expectation first over $a$ and then over $b$,
 \[
-\E\|\Gh-G\|^2=\frac{5+10/r}{32},\qquad\E\|U_{\mathrm{cv}}-G\|^2=\frac{5+10/r}{128},\]
-and
-\[
-\Delta(\Gh)=\frac{16}{136+10/r},\qquad\Delta(U_{\mathrm{cv}})=\frac{64}{331+604/r}.
+\E\,\ip GE^2\,\|E\Sigma^{1/2}\|^2=(d+2)\big(\tr(\Sigma)\|G\|^2+2\|G\Sigma^{1/2}\|^2\big)\ \le\ (d+2)(\rho+2)\,L\,\|G\|^2 .
 \]
-The control variate always has a four times smaller error. But with rank-one probes its best expected decrease is $38\%$ smaller ($0.068$ against $0.110$); it is better only for $r\ge3$ and for dense probes. The reason is Proposition~\ref{prop:cov}: the extra noise of low-rank probes lies along the singular directions of the matrix that is probed, here $G-v$, which is the direction of high curvature. A simulation confirms the four numbers for $r=1,2,3$ and dense probes (\texttt{check\_descent\_formulas.py}).
+$F$ is quadratic, so $F(W-\eta\Gh)=F(W)-\eta\ip G{\Gh}+\frac{\eta^2}2\|\Gh\Sigma^{1/2}\|^2$, and the proof of (iii) goes through with
+\[
+\kappa_\Sigma=1+\frac{(d+2)(\rho+2)-1}{N}\qquad\text{in place of }\kappa .
+\]
+So the naive method needs $2N\kappa_\Sigma=2(N+(d+2)(\rho+2)-1)\approx2d(\rho+2)$ evaluations for the guaranteed progress of one gradient step, and the shrunk estimate $8s(d-s)$. The gain is about $(\rho+2)/(4s)$.
+\begin{itemize}[leftmargin=1.5em]
+\item $\Sigma=I$ ($\rho=d$): $F=\frac12\|W-W^\star\|^2$, $\kappa_\Sigma=\kappa$, the worst case of Theorem~\ref{thm:main}.
+\item $\Sigma=XX^\top$ with $X\in\R^{d\times s}$, $X^\top X=I_s$ ($\rho=s$): a layer trained on $s$ examples. The gradient has rank at most $s$ at every $W$, and the naive method needs $2(N+(d+2)(s+2)-1)$ evaluations, the order $sd$ of the shrunk estimate. For this $\Sigma$ the bound is an equality: $\E F(W_{t+1})=(1-2\eta+\eta^2\kappa_\Sigma)F(W_t)$ (Figure~\ref{fig:main}c, open triangles).
+\end{itemize}
+\textbf{In general.} If $\nabla F(W)$ has rank $s$ for all $W$ in an open set, then the Hessian has rank at most $s(2d-s)$ there: the derivative of a map into the manifold of rank-$s$ matrices takes its values in the tangent space, which has dimension $s(2d-s)$. So a gradient of low rank \emph{at every} $W$ forces a curvature of low rank, and then the large error of the naive estimate lies in directions in which $F$ is flat. The gain of Theorem~\ref{thm:main} needs a gradient of low rank on the path together with curvature in many directions, as for $\Sigma=I$ above.
 
-\section{Algorithm 1 in detail}\label{app:alg}
-\par\smallskip\noindent\hfil\fbox{\begin{minipage}{0.965\textwidth}\small
-\textbf{Algorithm 1: shrinkage of the ZO estimate (one nuclear-norm-type step).} \emph{Input:} probes $E_j\in\R^{m\times n}$ ($m\le n$, $\beta=m/n$) and slopes $y_j$, $j\le N$. \emph{Cost:} one SVD, no loss evaluation.
-\begin{enumerate}[leftmargin=1.7em,itemsep=0pt]
-\item $\hat\nu^2=\frac1{N^2}\sum_jy_j^2$, $\Gh=\frac1N\sum_jy_jE_j$ with SVD $\sum_i\hat\theta_i\hat u_i\hat v_i^\top$, and $\hat n=\frac1{N^2}\sum_jy_j^2\|E_j\|^2$.
-\item Empirical null ($\hat c=1$ for dense probes): draw random signs $\epsilon_j=\pm1$; $\hat c=\max\{1,\|\frac1N\sum_j\epsilon_jy_jE_j\|_{\op}/\hat\nu(\sqrt m+\sqrt n)\}$.
-\item Spectral step: with $\tau=\hat c\,\hat\nu\sqrt n$, replace each $\hat\theta_i$ by $\tau\varphi(\hat\theta_i/\tau)$, where $\varphi(t)=\frac1t\sqrt{(t^2-\beta-1)^2-4\beta}$ if $t>1+\sqrt\beta$, else $0$. Let $k$ be the number of nonzero values.
-\item Bulk step: multiply the other $m-k$ singular values by the data-driven ridge (James--Stein) weight $\hat w=\big(1-\hat n\,\frac{m-k}{m}\big/\sum_{i>k}\hat\theta_i^2\big)_+$.
-\end{enumerate}
-Special cases: without step 4 it is \emph{one-step shrinkage} (the optimal shrinker of~[4] with a measured threshold); if $k=0$, step 4 alone is ridge with a data-driven weight (James--Stein shrinkage) of the whole matrix.
-\end{minipage}}\par\smallskip
+\section{Experiment}\label{app:exp}
+\begin{sloppypar}\textbf{Code.} Repository: \url{https://github.com/ojhaha0514/Optimization-project}. The script \texttt{code/exp\_square.py} runs the experiment (about 15 minutes on one CPU), and \texttt{code/fig\_square.py} makes Figure~\ref{fig:main} and the tables below.\end{sloppypar}
 
-\textbf{Notes.} (i) $\hat n$ estimates the noise energy $\E\|\Gh-G\|^2$ from the $N$ summands, without a model of the probes; it is unbiased up to $\|G\|^2/N$. (ii) $\varphi$ is the optimal shrinker of~[4] for white noise: it estimates the strength $x$ of a direction from its singular value $t$ by inverting $t^2=(x+1/x)(x+\beta/x)$, and returns $x\,c(x)\tilde c(x)$, where $c^2,\tilde c^2$ are the squared cosines of Appendix~\ref{app:proofs}. (iii) In step 2 we use $1.1$ times the largest ratio over three sign draws (one draw during training); for dense probes the sign-flip ratio stays within $4\%$ of the true one at every $N$ in Figure~\ref{fig:risk}. (iv) Step 4 assumes that white noise spreads evenly over the $m$ singular directions, so the $m-k$ undetected ones carry the share $(m-k)/m$ of $\hat n$. (v) The spectral step's threshold $1+\sqrt\beta$ is the noise edge $\nu(\sqrt m+\sqrt n)$ divided by $\nu\sqrt n$. (vi) With rank-one probes the SVD does not need $\Gh$ itself: a product $\Gh v=\frac1N\sum_jy_j(b_j^\top v)a_j$ costs $O(N(m+n))$, so a truncated SVD costs about as much as forming the probes, far less than the $2N$ forward passes.
+\textbf{Setting.} $G=U\,\mathrm{diag}(1,0.75,0.5)\,V^\top$ with random orthonormal $U,V\in\R^{d\times3}$; rank-one probes $E_j=a_jb_j^\top$; exact slopes. All estimators use the same probes. In all runs $s=3\ll Nr=N$, and the naive estimate has rank $\min(N,d)$, the largest possible.
+\begin{itemize}[leftmargin=1.5em]
+\item \emph{Ridge}, $\lambda\downarrow0$: the fit of smallest Frobenius norm, $X=\sum_jc_jE_j$ with $Kc=y$, $K_{jk}=\ip{E_j}{E_k}$. It is the projection of $G$ on the span of the probes, which explains its error $1-N/d^2$.
+\item \emph{Lasso and nuclear norm}: proximal gradient method with acceleration (FISTA~[15]) and backtracking on \eqref{eq:pen}. $\lambda$ decreases from $\lambda_0$, the smallest value for which the solution is $0$, to $10^{-3}\lambda_0$ (lasso, 8 values) or $10^{-6}\lambda_0$ (nuclear norm, 15 values), with warm starts. The error of the nuclear-norm estimate above the threshold, about $10^{-11}$, is the bias left by the last $\lambda$.
+\item \emph{Rank constraint}: alternating least squares on $X=UV^\top$ with $U,V\in\R^{d\times s}$, started from the top $s$ right singular vectors of the naive estimate, at most 300 sweeps. It works on the factors only and never forms a $d\times d$ matrix.
+\end{itemize}
 
-\section{Experiments: details and further results}\label{app:exp}
-\textbf{Code.} All experiments use \texttt{numpy} only (and \texttt{scikit-learn} for the data) and fixed seeds. Each script in \texttt{code/} writes a results file; \texttt{figs.py} and \texttt{tables.py} then produce every figure and every table. \texttt{shrink.py} contains Algorithm~1 (all four steps, and its two special cases), the noise-energy estimate and the formula of Theorem~\ref{thm:risk}.
-
-\textbf{Figure~\ref{fig:idea} (\texttt{exp\_illustration.py}).} $G=\sum_{i\le2}\theta_iu_iv_i^\top$ is $400\times400$ with smooth singular vectors (orthonormalized sinusoids) and $\theta_1^2:\theta_2^2=0.70:0.30$. With $N=16000$ rank-one probes the relative error is $9.85$ for the ZO estimate and $0.19$ after one-step shrinkage ($\hat c=1.22$). With dense probes it is $9.84$ and $0.10$; Theorem~\ref{thm:risk} gives $0.097$.
-
-\textbf{Figure~\ref{fig:risk}a, Table~\ref{tab:flip} and Figure~\ref{fig:probes} (\texttt{exp\_risk.py}).} $G=U\,\mathrm{diag}(\theta)V^\top$ with random orthonormal factors and $\theta\propto(1,0.6,0.35)$, so $N_i^\star=145$, $403$, $1186$ and $s(m+n-s)=591$. Table~\ref{tab:flip} shows that the measured threshold (empirical null) is necessary for low-rank probes and costs little for dense ones. Figure~\ref{fig:probes} shows one-step shrinkage with the measured threshold for three kinds of probes, and why the theoretical edge fails for low-rank probes: their noise has a larger top singular value.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.8\textwidth]{fig_probes.pdf}
-\caption{Setting of Figure~\ref{fig:risk}a, 20 draws. (a) One-step shrinkage with the measured threshold, for dense, rank-4 and rank-1 probes: rank-one probes need $2$--$2.5$ times more probes for the same error. (b) Top singular value of the noise $\Gh-G$ over the white-noise edge $\nu(\sqrt m+\sqrt n)$.}\label{fig:probes}
-\end{figure}
-
-\begin{table}[H]
-\centering\small
-\caption{Relative error of one-step shrinkage with the theoretical edge and with the measured edge (empirical null; setting of Figure~\ref{fig:risk}a). Values above 1 are worse than the zero estimate.}\label{tab:flip}
-\begin{tabular}{lcccccc}
+\begin{table}[H]\centering\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{lrrrrrrrrrrrrr}
 \toprule
-$N$ & 60 & 160 & 400 & 1000 & 2500 & 10000\\
+\tabin{tab_sq_a}
+\bottomrule
+\end{tabular}
+\caption{Figure~\ref{fig:main}a in numbers: relative error, $d=100$, $s=3$, median of 5 draws. Free parameters: $s(2d-s)=591$; $4s(d-s)=1164$; $3s(2d-s)=1773$. ``0'' means below $10^{-20}$.}\label{tab:a}
+\end{table}
+
+\textbf{Lasso for every $\lambda$.} Table~\ref{tab:a} uses $\lambda\downarrow0$. With the best $\lambda$ of the path, chosen in hindsight, the error of the lasso is \numPlasso{} (median of 3 draws). This is still not better than ridge.
+
+\textbf{ZO-SGD (Figure~\ref{fig:main}b).} $F(W)=\frac12\|W-W^\star\|^2$, $W_0=0$, $W^\star=5G$ with $G$ as above, $d=100$, $N=2000$ fresh probes per step. Step sizes: $1/\kappa$ for the naive estimate (the best constant step); $1$ for ridge, nuclear norm and rank constraint; for the lasso the best step at every iteration, $\ip{\Gs}{G}/\|\Gs\|^2$, computed with the true gradient, which favours it.
+
+\textbf{Cost against $d$ (Figure~\ref{fig:main}c, Table~\ref{tab:c}).} For the nuclear norm and the rank constraint we report the smallest $N$, on a grid of multiples of $s(2d-s)$, for which the relative error is at most $10^{-3}$ in 3 of 3 draws; one step with this $N$ reduces $F$ by more than $10^3$. For the naive method we count the steps until $F\le10^{-3}F(W_0)$, with $N=d$ probes per step and the best constant step, for $\Sigma=I$ and for $\Sigma=XX^\top$ (Appendix~\ref{app:curv}), and compare with the exact value $2N\ln(10^3)/(-\ln(1-1/\kappa_\Sigma))$.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{rrrrrrrrr}
+\toprule
+& & & \multicolumn{2}{c}{smallest $N$ (one step)} & \multicolumn{2}{c}{naive, $\Sigma=I$} & \multicolumn{2}{c}{naive, $\Sigma=XX^\top$}\\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+$d$ & $s(2d-s)$ & $4s(d-s)$ & nuclear norm & rank constraint & measured & exact & measured & exact\\
 \midrule
-\tabin{tab_flip}
+\tabin{tab_sq_c}
 \bottomrule
 \end{tabular}
+\caption{Figure~\ref{fig:main}c in numbers, $s=3$. In brackets: $N$ as a multiple of $s(2d-s)$. Last four columns: function evaluations of the naive method to reduce $F$ by $10^3$. The shrunk estimates use $2N$ evaluations.}\label{tab:c}
 \end{table}
 
-\textbf{Figure~\ref{fig:risk}b,\,c and Table~\ref{tab:pen} (\texttt{exp\_penalties.py}).} The same family of $G$, rank-one probes, median of 10 draws per $N$. All methods use the same probes and slopes, and their levels are set from the data. Ridge uses the weight $(1-\hat n/\|\Gh\|^2)_+$, with the noise energy $\hat n$ of Algorithm~1. Lasso soft-thresholds the entries of $\Gh$ at $\sqrt{\hat n/d}\,\sqrt{2\log d}$, the standard level above which pure noise rarely rises. The soft nuclear-norm step thresholds the singular values at the measured edge $\hat c\,\hat\nu(\sqrt m+\sqrt n)$, and ours is the spectral step of Algorithm~1. The full solve runs FISTA with backtracking~[27] on \eqref{eq:pls} with the nuclear norm, from $X=0$, with $\lambda$ first equal to the measured edge and then lowered in 8 stages to $10^{-3}$ of it (warm starts, at most 40 iterations per stage); its end point nearly interpolates the data. ``Best $\lambda$'' is the best of the 8 stages, chosen with knowledge of $G$, so it is an optimistic benchmark.
+\textbf{Beyond the assumptions} (\texttt{code/exp\_penalties.py}, from the long version of this report). Table~\ref{tab:beyond} repeats the comparison in two cases that violate the assumptions of Proposition~\ref{prop:id}. \emph{Noisy slopes:} $y_j=\ip{E_j}G+\varepsilon_j$ with $\varepsilon_j\sim N(0,\|G\|^2)$, so the noise is as large as the slope; $G$ is $80\times120$ of rank 3. Now $\lambda\downarrow0$ fits the noise, and $\lambda$ must be chosen. \emph{A real gradient:} the $512\times512$ hidden matrix of a tanh network $64$--$512$--$512$--$10$ on 256 images of the \texttt{digits} data, after 100 gradient steps, with exact slopes. This gradient is not exactly of low rank (rank at most 256, with a fast decay of the singular values). In both cases the nuclear norm is still far better than the naive estimate, but the recovery is not exact, and for the real gradient it needs $N$ of the order of $d^2/16$ to $d^2/4$.
 
-\begin{table}[H]
-\centering\small
-\caption{Relative error of one proximal step for each penalty and of the full nuclear-norm solve (setting of Figure~\ref{fig:risk}b,\,c; median of 10 draws). The first row gives $N$ in units of the $s(m+n-s)=591$ free parameters.}\label{tab:pen}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lccccccc}
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrrrrr}
 \toprule
-$N$ & 250 & 640 & 1000 & 1600 & 2500 & 4000 & 10000\\
-\tabin{tab_pen}
+& \multicolumn{4}{c}{noisy slopes, $80\times120$, rank 3} & \multicolumn{3}{c}{real gradient, $512\times512$}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+\tabin{tab_sq_beyond}
 \bottomrule
 \end{tabular}
-\end{table}
-
-\textbf{One-step shrinkage against recovery with a known rank (\texttt{exp\_recovery.py}).} $G$ is $200\times200$ with singular values $(3,2,1)$, so $s(m+n-s)=1191$ and $N_i^\star=311$, $700$, $2800$. ``Recovery [3]'' is normalized iterative hard thresholding with the true rank $3$: $X\leftarrow T_3(X+\eta D)$ with $D=\frac1N\sum_j(y_j-\ip{E_j}{X})E_j$ and the step size rule of~[15], at most 100 iterations, on the same probes and slopes as one-step shrinkage.
-
-\begin{table}[H]
-\centering\small
-\caption{Relative error (median of 3 draws). Recovery with the true rank is exact from about three times the number of free entries, also with rank-one probes. Below that number both methods fail, and recovery can be worse than the zero estimate.}\label{tab:recovery}
-\begin{tabular}{lccccc}
-\toprule
-$N$ & 500 & 1000 & 2000 & 4000 & 8000\\
-\tabin{tab_recovery}
-\bottomrule
-\end{tabular}
-\end{table}
-
-\textbf{A real gradient (\texttt{exp\_real\_gradient.py}).} The network of the training experiments below ($64$--$512$--$512$--$10$, tanh, 256 \texttt{digits} images), at initialization and after 10 and 100 gradient steps with step size $0.3$. $G$ is the exact gradient of the $512\times512$ hidden matrix. We probe this matrix alone with rank-one probes and exact slopes, 3 draws per $N$. The other two weight matrices ($512\times64$ and $10\times512$) have similar spectra: $90\%$ of the energy in $6$ to $13$ directions.
-
-\begin{table}[H]
-\centering\small
-\caption{Spectrum of the gradient of the hidden $512\times512$ matrix. Stable rank: $\|G\|^2/\theta_1^2$.}\label{tab:realspec}
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{lcccccccc}
-\toprule
- & & \multicolumn{4}{c}{share of $\|G\|^2$ in the top $k$} & $90\%$ / $99\%$ & & \\
-\cmidrule(lr){3-6}
- & loss & $k=1$ & $5$ & $10$ & $20$ & of $\|G\|^2$ in & stable rank & $N_1^\star$\\
-\midrule
-\tabin{tab_real_spec}
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[H]
-\centering\small
-\caption{Relative error of the regression \eqref{eq:es} on the hidden $512\times512$ matrix (mean of 3 draws, rank-one probes). The measured error of the ZO estimate is within $11\%$ of $(d+1)/N$ in all states. The oracle projects on the best number $k$ (in brackets) of true singular directions. ``Directions kept'': by the spectral step.}\label{tab:realerr}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lccccc}
-\toprule
-$N$ & 1024 & 4096 & 16384 & 65536 & 262144\\
-\midrule
-\tabin{tab_real_err}
-\bottomrule
-\end{tabular}
-\end{table}
-The bulk step adds almost nothing here: the energy outside the detected directions is too small for its ridge weight (at most $0.017$). Once directions are detected, the spectral step is within $10$ to $30\%$ of Theorem~\ref{thm:risk} for dense probes, as for the synthetic $G$ (Figure~\ref{fig:probes}a).
-
-\textbf{Penalties on the real gradient (\texttt{exp\_penalties.py}, part B).} The state after 100 steps, one draw per $N$, the same methods and levels as in Table~\ref{tab:pen}, exact slopes.
-
-\begin{table}[H]
-\centering\small
-\caption{Relative error on the hidden $512\times512$ matrix after 100 steps (one draw per $N$, rank-one probes, exact slopes). The full solve uses $\lambda\to0$; its rank is the rank of its end point.}\label{tab:penreal}
-\begin{tabular}{lccc}
-\toprule
-$N$ & 4096 & 16384 & 65536\\
-\midrule
-\tabin{tab_pen_real}
-\bottomrule
-\end{tabular}
-\end{table}
-
-\textbf{Quadratics (\texttt{exp\_descent.py}, \texttt{exp\_eb\_descent.py}).} $f(W)=\frac12\ip{W-W^\star}{P(W-W^\star)Q}$ with diagonal $P,Q$, so $H=P\otimes Q$; $W^\star$ is $200\times200$ with singular values $(3,2,1)$; $W_0=0$; $N=4000$ rank-one probes per step; exact slopes. \emph{Isotropic case:} $P=Q=I$. \emph{Decaying case:} $P=Q=\mathrm{diag}(1,\frac12,\dots,\frac1{200})$, so the eigenvalues of $H$ are $1/(ij)$. Step sizes are chosen from grids of powers of two by the final loss; curves are means of 2 runs. In the isotropic case the numbers of steps to reach $10^{-2}$ of the initial loss are: exact gradient 1, recovery [3] 1, ZO estimate 50, Algorithm~1 32, one-step shrinkage 37 (but it stalls at $4.5\cdot10^{-3}$); to reach $10^{-4}$: ZO estimate 99, Algorithm~1 81. The learned bulk weight (mean of the 2 runs) is $0$ at step 0, $0.056$ at step 5, $0.088$ at step 20 and $0.081$ at step 60, close to $1/\kappa=N/(N+d)=0.091$, the James--Stein weight of a bulk that carries the whole gradient. Fixing the weight at $1/\kappa$ from the start needs 39 and 89 steps. Table~\ref{tab:stall} shows the stall of one-step shrinkage, and Figure~\ref{fig:decaying} the decaying case.
-
-\begin{table}[H]
-\centering\small
-\caption{One-step shrinkage with step size 1 in the isotropic case, one run. The share of the top direction is $\theta_1^2/\|G\|^2$ for the current gradient $G=W_t-W^\star$. A direction is detected only if its share exceeds $\hat c^2\sqrt{mn}/N\approx0.075$.}\label{tab:stall}
-\begin{tabular}{lcccccccc}
-\toprule
-step & 0 & 1 & 2 & 3 & 4 & 6 & 8 & 10\\
-\midrule
-\tabin{tab_stall}
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.46\textwidth]{fig_decaying.pdf}
-\caption{Decaying case: $T=210$, $N=4000$ rank-one probes per step. Proposition~\ref{prop:ceiling} gives the factor $1.05$, and all methods are close to the exact gradient.}\label{fig:decaying}
-\end{figure}
-
-\textbf{Convergence: Figure~\ref{fig:real}c,\,d and Table~\ref{tab:conv} (\texttt{exp\_convergence.py}).} The isotropic quadratic above ($f=\frac12\|W-W^\star\|^2$, the same $W^\star$), $N=4000$ rank-one probes per step, exact slopes, 120 steps, curves averaged over 2 runs. For rank-one probes $\kappa=1+(d+2(m+n)+3)/N=11.2$, so the ZO estimate uses $\eta=1/\kappa$ (Theorem~\ref{thm:conv}); the other methods use the best fixed step size from a grid of powers of two. The split version uses $2000$ probes to find directions and $2000$ to estimate, with $w=1/\sqrt{\kappa'}$ and the rank-one constants of Proposition~\ref{prop:split} ($\kappa'=21.4$; with $k=3$, $\varepsilon=0.032$, so its guaranteed $q$ is $0.045$). At the listed steps of one run we draw 16 fresh sets of probes at the current $W_t$ and estimate $a=\E\ip{G}{U}/\|G\|^2$ and $b=\E\|U\|^2/\|G\|^2$; for this $f$, $q=a^2/b$ is exactly the best expected one-step decrease of $f-f^\star$ as a fraction. Once the residual has no direction above the detection level, Algorithm~1 is a rescaled ZO estimate ($q=1/\kappa$) and the split version a rescaled ZO estimate from half of the probes ($q\approx1/\kappa'$), as the theory predicts; one-step shrinkage returns too little, and $q$ collapses.
-
-\begin{table}[H]
-\centering\small
-\caption{ZO-SGD on $f=\frac12\|W-W^\star\|^2$: step size, efficiency $q=a^2/b$ at the given steps (one run, 16 fresh draws each), and steps to reach $10^{-2}$ and $10^{-4}$ of the initial $f-f^\star$ (mean curve of 2 runs; ``--'': not reached in 120 steps).}\label{tab:conv}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{llccccccccc}
-\toprule
- & & \multicolumn{7}{c}{$q$ at step} & \multicolumn{2}{c}{steps to}\\
-\cmidrule(lr){3-9}\cmidrule(lr){10-11}
-method & $\eta$ & 0 & 5 & 10 & 20 & 40 & 80 & 119 & $10^{-2}$ & $10^{-4}$\\
-\midrule
-\tabin{tab_conv}
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{sloppypar}\textbf{Network training} (\texttt{exp\_nn\_wide.py}, \texttt{exp\_nn\_curvature.py}, \texttt{exp\_nn\_eb\_train.py}, \texttt{exp\_nn\_eb\_smallN.py}). Tanh network $64$--$512$--$512$--$10$ without biases, Gaussian initialization, cross-entropy on a fixed batch of 256 standardized \texttt{digits} images, $D=300{,}032$ parameters in three weight matrices. As in EGGROLL, one probe perturbs all three matrices (each with its own rank-one matrix) and gives one slope; we use the exact slopes, the limit $\sigma\to0$ of \eqref{eq:es}. In a smaller network, finite differences with $\sigma=10^{-3}$ differ from the exact slopes by $0.015\%$ in relative norm, by $1.3\%$ for $\sigma=10^{-2}$ and by $60\%$ for $\sigma=0.1$ (\texttt{check\_fd.py}). Each method is applied to each matrix separately; ``James--Stein per matrix'' is step 4 of Algorithm~1 with nothing detected. Since the matrices share the slopes, the noise in each of them has variance $\|g\|^2/N$, where $\|g\|^2$ is the squared norm of the gradient of the whole network; so $N_1^\star$ of a matrix uses $\|g\|^2$ in place of $\|G\|^2$ (Table~\ref{tab:curv}), and $T$ is computed for the whole network.\end{sloppypar}
-
-\begin{table}[H]
-\centering\small
-\caption{Curvature of the network along gradient descent with step size $0.3$. $\tr(H)$ is estimated with 200 Gaussian probes and Hessian-vector products, $\lambda_{\max}$ by power iteration. The last columns give the factor of Proposition~\ref{prop:ceiling} at $N=16384$ and the thresholds $N_1^\star$ of the three weight matrices.}\label{tab:curv}
-\begin{tabular}{lccccccc}
-\toprule
- & loss & $\tr(H)$ & $\lambda_{\max}(H)$ & $\ip{g}{Hg}/\|g\|^2$ & $T$ & $(1+T)/N$ & $N_1^\star$ (matrices 1, 2, 3)\\
-\midrule
-\tabin{tab_curv}
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[H]
-\centering\small
-\caption{Training loss after 50 steps (initial loss $2.25$), plain SGD updates $W\leftarrow W-\eta U$, one seed; $N=16384$ unless stated. ``--'': not run; ``div.'': the loss ends above its initial value; $^\dagger$: a loss spike (the loss rose by more than a factor 2 between two recorded steps, every 2 steps).}\label{tab:train}
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{lccccccc}
-\toprule
-method & $\eta=0.3$ & $0.6$ & $1.2$ & $2.4$ & $4.8$ & $9.6$ & $19.2$\\
-\midrule
-\tabin{tab_train}
-\bottomrule
-\end{tabular}
-\end{table}
-Three observations. (i) At their best \emph{stable} step size, the ZO estimate reaches $0.0038$ and the exact gradient $0.0047$ ($\eta=1.2$), James--Stein per matrix $0.0062$ ($\eta=4.8$), Algorithm~1 $0.030$ and one-step shrinkage $0.032$ ($\eta=1.2$). The shrinkage methods shrink the update, so they tolerate larger step sizes, but this does not make up for their bias. Here $N=16384\gg T$, so by Proposition~\ref{prop:ceiling} even a perfect estimate could gain at most $4\%$ per step. (ii) With larger step sizes every method shows a loss spike, up to $10^2$--$10^3$, followed by a very low loss: after 50 steps $1.1\cdot10^{-6}$ for the exact gradient ($\eta=9.6$), $2.9\cdot10^{-7}$ for the ZO estimate ($\eta=4.8$) and $1.2\cdot10^{-7}$ for James--Stein per matrix ($\eta=19.2$). This catapult-like behaviour lies outside our quadratic analysis and does not separate the methods. (iii) The largest stable step size of the ZO estimate is $1.2$ for $N=16384$ (as for the exact gradient), $0.6$ for $N=4096$ and $1024$, $0.3$ for $N=256$ and $0.15$ for $N=64$. Relative to the exact gradient this is close to the factor $1+(1+T)/N$ of Proposition~\ref{prop:ceiling} with $T\approx580$ (about $1.1$, $1.6$, $3.3$ and $10$; our grid has factor-2 resolution), and far smaller than the worst-case factor $1+(D+1)/N$ (from $74$ to $4700$) of Lemma (ED) when the noise is charged through $L$.
-
-\textbf{Inside the window.} The same training with $N=64$ and $256$ probes per step ($N\lesssim T$), 3 seeds (different probes, same initialization). One-step shrinkage detects nothing at these $N$ (all $N_1^\star\ge457$), so Algorithm~1 equals James--Stein per matrix. Its weights are known only up to a large relative error at these $N$, and the step size undoes any common factor, so here they act mostly as noise; the ZO estimate is better (Table~\ref{tab:smallN}).
-
-\begin{table}[H]
-\centering\small
-\caption{Training loss after 50 steps at small $N$: mean of 3 seeds [min, max] at the best step size for which all three runs are stable.}\label{tab:smallN}
-\begin{tabular}{llccc}
-\toprule
-$N$ & method & step sizes tried & best stable $\eta$ & loss after 50 steps\\
-\midrule
-\tabin{tab_smallN}
-\bottomrule
-\end{tabular}
+\caption{Relative error beyond the assumptions (rank-one probes; median of 10 draws for the noisy slopes, one draw for the real gradient). ``Best $\lambda$'' is chosen in hindsight on the path.}\label{tab:beyond}
 \end{table}
 
 \section{Use of AI}\label{app:ai}
-We used Claude (Anthropic) throughout: to explore ideas (the reduction to a spiked-matrix model, the regression and empirical Bayes reading, the sign-flip null and the window of Section~\ref{sec:q3} came out of this exchange), to derive and check proofs, to write the code, to draft the text, and to align its terminology with the course notes~[L]. The question, the earlier draft [D] and notes [N], and the final checking of the mathematics, the code and the citations are ours.
+We used Claude (Anthropic) throughout: to explore ideas (the regression reading of the EGGROLL estimate and the comparison of penalties came out of this exchange), to derive and check the proofs, to write the code, and to draft the text. The question, the setting, the plan of the report (one experiment, one proposition, one theorem), and the final checking of the mathematics, the code and the citations are ours.
