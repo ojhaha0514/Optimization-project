@@ -9,8 +9,9 @@ largest possible rank of the naive estimate, before shrinkage.
 
 - One experiment: ridge and lasso penalties do not help; the nuclear-norm penalty (and the rank constraint) recovers
   a rank-s gradient exactly.
-- Proposition 1: 4s(d-s) slopes determine a gradient of rank s (error 0 instead of d^2/N).
-- Theorem 1: ZO-SGD with this estimate is gradient descent at 8s(d-s) function evaluations per step, whatever the
+- Proposition 1: the nuclear-norm estimate recovers a rank-s gradient exactly from O(sd) slopes, without knowing s
+  (error 0 instead of d^2/N); 4s(d-s) slopes always determine it.
+- Theorem 1: ZO-SGD with this estimate is gradient descent at O(sd) function evaluations per step, whatever the
   curvature; the naive method needs up to 2d^2 (sharp for F = 1/2 ||W - W*||^2).
 - Limitation: the d^2 is a worst case. If the curvature has low rank too (a layer trained on s examples), the naive
   method is already of order sd.
@@ -30,7 +31,7 @@ Files:
 
 ```
 cd code
-python3 exp_square.py     # the experiment: five estimators, ZO-SGD, cost against d   (~15 min, writes results_square.json)
+python3 exp_square.py     # the experiment: five estimators, ZO-SGD, cost against d, probe rank r (~17 min, writes results_square.json)
 python3 fig_square.py     # report/fig_square.pdf, report/tab_sq_*.tex, report/numbers.tex
 cd ../report && pdflatex report && pdflatex report
 ```

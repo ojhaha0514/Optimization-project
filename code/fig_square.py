@@ -83,7 +83,7 @@ print("wrote ../report/fig_square.pdf")
 def num(v):
     if v < 1e-20:
         return "0"
-    if v < 1e-3:
+    if v < 1e-2:
         e = int(np.floor(np.log10(v))); m = int(round(v / 10.0 ** e))
         if m == 10:
             m, e = 1, e + 1
@@ -138,5 +138,12 @@ macros = {
 if "p" in R:
     Pp = R["p"]
     macros["numPlasso"] = ", ".join("$%.2f$ at $N=%d$" % (min(path), n) for n, path in zip(Pp["Ns"], Pp["lasso"]))
+rat = [n / k for n, k in zip(C["nuclear_N"], C["rank_N"])]     # probes: nuclear norm against rank constraint
+macros["numRatlo"] = "%.1f" % min(rat); macros["numRathi"] = "%.1f" % max(rat)
+if "r" in R:                                                       # probes of rank r = 1, 2, 4
+    Rr = R["r"]
+    rows = ["$N$ & " + " & ".join(str(n) for n in Rr["Ns"]) + r"\\", r"\midrule"]
+    rows += ["$r=%d$ & " % k + " & ".join(num(v) for v in Rr["r%d" % k]) + r"\\" for k in Rr["rs"]]
+    open("../report/tab_sq_r.tex", "w").write("\n".join(rows) + "\n")
 open("../report/numbers.tex", "w").write("".join("\\newcommand{\\%s}{%s}\n" % kv for kv in macros.items()))
 print("wrote ../report/numbers.tex"); print(macros)
