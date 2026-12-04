@@ -13,6 +13,8 @@ largest possible rank of the naive estimate, before shrinkage.
   (error 0 instead of d^2/N); 4s(d-s) slopes always determine it.
 - Theorem 1: ZO-SGD with this estimate is gradient descent at O(sd) function evaluations per step, whatever the
   curvature; the naive method needs up to 2d^2 (sharp for F = 1/2 ||W - W*||^2).
+- Theorem 2: with finite differences instead of exact slopes (L-smooth F), the same d^2 -> sd gain holds up to
+  an error floor L^2 sigma^2 d^4 shared with the naive method; checked on a pseudo-Huber loss (`code/exp_noA1.py`).
 - Limitation: the d^2 is a worst case. If the curvature has low rank too (a layer trained on s examples), the naive
   method is already of order sd.
 
@@ -22,6 +24,9 @@ Files:
   Source: `report/report.tex`, `report/appendix.tex`.
 - `report/long_version/` — the earlier, longer version (one-SVD shrinkage for small N and noisy slopes, more
   theorems and experiments). Its sections "Method" and "Reproduce (long version)" are below.
+- `slides/` — figures for the presentation: the panels of Figure 1 as separate files (`fig1_recovery`,
+  `fig1_training`, `fig1_cost`, `fig1_legend`) and `fig_noA1` (ZO-SGD without A1: finite-difference slopes on a
+  non-quadratic loss; not in the report).
 - `rank_one_note/` — our note on rank-one probes, rewritten for a square d x d matrix, fixed d and finite N.
 - `code/` — all experiments (numpy; scikit-learn for the data; matplotlib for the figures).
 - `lectures/` — course lecture notes (also public on the course website, https://mateodd25.github.io/opti-ds/).
@@ -33,6 +38,9 @@ Files:
 cd code
 python3 exp_square.py     # the experiment: five estimators, ZO-SGD, cost against d, probe rank r (~17 min, writes results_square.json)
 python3 fig_square.py     # report/fig_square.pdf, report/tab_sq_*.tex, report/numbers.tex
+python3 exp_noA1.py       # without A1: finite-difference slopes, non-quadratic loss (~4 min, results_noA1.json)
+python3 fig_noA1.py       # slides/fig_noA1.pdf, slides/fig_noA1.png
+python3 fig_square_panels.py  # slides/fig1_*.{png,pdf}: the panels of Figure 1 for the slides
 cd ../report && pdflatex report && pdflatex report
 ```
 
