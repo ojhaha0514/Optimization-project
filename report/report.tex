@@ -1,6 +1,8 @@
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,graphicx,booktabs,enumitem,float}
+\usepackage{algorithm,algpseudocode}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
 \usepackage[hidelinks]{hyperref}
 \usepackage[font=small,skip=3pt]{caption}
 \setlength{\parindent}{0pt}
@@ -32,7 +34,7 @@
 \end{center}
 
 \section{Question and motivation}
-Zeroth-order (ZO) optimization solves $\min_WF(W)$ with function values only. There is no backpropagation, so training needs only the memory of inference~[7]. EGGROLL~[1] makes ZO practical for large models: it perturbs each weight matrix with random low-rank matrices.
+Zeroth-order (ZO) optimization solves $\min_WF(W)$ with function values only. Its cost is counted in \emph{function evaluations}: one evaluation computes $F(W)$ once, at one point $W$; for a neural network, it is one forward pass on the batch. There is no backpropagation, so training needs only the memory of inference~[7]. EGGROLL~[1] makes ZO practical for large models: it perturbs each weight matrix with random low-rank matrices.
 
 The price of ZO is the dimension. A $d\times d$ weight matrix has $d^2$ unknown partial derivatives, and ZO-SGD can need of the order of $d^2$ function evaluations for the progress of one gradient step~[4,\,5].
 
@@ -79,10 +81,21 @@ It is a sum of $N$ matrices of rank at most $r$, so its rank can be as large as 
 \begin{equation}\label{eq:pen}
 \Gs\in\arg\min_X\ \frac1{2N}\sum_{j=1}^N\big(y_j-\ip{E_j}{X}\big)^2+\lambda R(X).
 \end{equation}
-We compare $R(X)=\frac12\|X\|_F^2$ (ridge), $R(X)=\sum_{a,b}|X_{ab}|$ (lasso) and $R(X)=\|X\|_*$, the sum of the singular values (nuclear norm). For comparison we also use the rank constraint $\rank(X)\le s$. It is not convex, and it needs $s$, which in practice is not known. ZO-SGD with shrinkage is
-\begin{equation}\label{eq:sgd}
-W_{t+1}=W_t-\eta\,\Gs(W_t),\qquad\text{with fresh probes at every step.}
-\end{equation}
+We compare $R(X)=\frac12\|X\|_F^2$ (ridge), $R(X)=\sum_{a,b}|X_{ab}|$ (lasso) and $R(X)=\|X\|_*$, the sum of the singular values (nuclear norm). For comparison we also use the rank constraint $\rank(X)\le s$. It is not convex, and it needs $s$, which in practice is not known. Our method is ZO-SGD with the nuclear-norm estimate:
+\begin{algorithm}[H]
+\caption{ZO-SGD with nuclear-norm shrinkage}\label{alg:zo}
+\begin{algorithmic}[1]
+\Require $W_0$, step size $\eta$, probes per step $N$, probe rank $r$, $\sigma>0$
+\For{$t=0,1,\dots,T-1$}
+\State Draw fresh probes $E_j=A_jB_j^\top/\sqrt r$, $j=1,\dots,N$
+\State $y_j\gets\big(F(W_t+\sigma E_j)-F(W_t-\sigma E_j)\big)/(2\sigma)$ \Comment{$2N$ function evaluations}
+\State $\Gs\gets$ solution of \eqref{eq:pen} with $R=\|\cdot\|_*$ ($\lambda\downarrow0$ for exact slopes) \Comment{no function evaluations}
+\State $W_{t+1}\gets W_t-\eta\,\Gs$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+\vspace{-0.6em}
+Naive ZO-SGD (EGGROLL) uses $\Gh$ of \eqref{eq:naive} in line 4.
 
 \textbf{Assumptions.}
 \begin{itemize}[leftmargin=2.6em]
@@ -122,7 +135,7 @@ In both cases the relative error is $0$. For the naive estimate it is $D_r/N$ in
 \subsection{ZO-SGD with the shrunk estimate}
 Let $\Delta_0=F(W_0)-F^\star$ and $\kappa=1+D_r/N$.
 \begin{theorem}[From $d^2$ to $sd$]\label{thm:main}
-Assume (A1), (A2) and $r=1$. Run \eqref{eq:sgd} with $\eta=1/L$, the nuclear-norm estimate and $N\ge Csd$ fresh probes per step ($c,C$ from Proposition~\ref{prop:id}a). Then, with probability at least $1-Te^{-cN}$, $\Gs(W_t)=\nabla F(W_t)$ for all $t<T$, and then
+Assume (A1), (A2) and $r=1$. Run Algorithm~\ref{alg:zo} with $\eta=1/L$ and $N\ge Csd$ probes per step ($c,C$ from Proposition~\ref{prop:id}a). Then, with probability at least $1-Te^{-cN}$, $\Gs(W_t)=\nabla F(W_t)$ for all $t<T$, and then
 \begin{enumerate}[label=(\roman*),leftmargin=2em]
 \item $\displaystyle\min_{0\le t<T}\|\nabla F(W_t)\|_F^2\le\frac{2L\Delta_0}{T}$;
 \item if $F$ satisfies the PL inequality $\|\nabla F(W)\|_F^2\ge2\mu(F(W)-F^\star)$, then $F(W_T)-F^\star\le(1-\mu/L)^T\Delta_0$.
@@ -137,7 +150,7 @@ A step costs $2N$ function evaluations, of order $sd$, and the method does not u
 \text{shrinkage:}\quad&\min_{t}\|\nabla F(W_t)\|_F^2\ \le\ 4C\,sd\,\frac{L\Delta_0}{Q};\\
 \text{naive:}\quad&\frac1T\sum_{t}\E\|\nabla F(W_t)\|_F^2\ \le\ 4(N+D_r)\,\frac{L\Delta_0}{Q},\qquad N+D_r\ge d^2 .
 \end{align*}
-The order improves from $d^2/Q$ to $sd/Q$, and in the same way for the linear rate under PL. For example, to reduce $F(W)=\frac12\|W-W^\star\|_F^2$ with $\rank(W_0-W^\star)\le s$ by a factor $\varepsilon$, the naive method needs at least $2d^2\ln(1/\varepsilon)$ evaluations, and shrinkage $2N$: one step. The proof is short (Appendix~\ref{app:proofs}): an exact estimate makes \eqref{eq:sgd} gradient descent, and the naive estimate has $\E\|\Gh\|_F^2=\kappa\|G\|_F^2$.
+The order improves from $d^2/Q$ to $sd/Q$, and in the same way for the linear rate under PL. For example, to reduce $F(W)=\frac12\|W-W^\star\|_F^2$ with $\rank(W_0-W^\star)\le s$ by a factor $\varepsilon$, the naive method needs at least $2d^2\ln(1/\varepsilon)$ evaluations, and shrinkage $2N$: one step. The proof is short (Appendix~\ref{app:proofs}): an exact estimate makes Algorithm~\ref{alg:zo} gradient descent, and the naive estimate has $\E\|\Gh\|_F^2=\kappa\|G\|_F^2$.
 
 \textbf{Check (Figure~\ref{fig:main}b,\,c).} On $F(W)=\frac12\|W-W^\star\|_F^2$ with $d=100$ and $N=2000$, one step of the nuclear-norm estimate gives $F/F(W_0)=\numBnuc$. The naive method follows $(1-1/\kappa)^t$ and needs $\numBnaive$ evaluations for the factor $10^{-3}$. Ridge gains the factor $0.80$ per step and lasso about $\numBlasso$, even with its best step size. From $d=40$ to $200$ the cost of the naive method grows like $d^2$ ($\numCnaive$ evaluations at $d=200$), and that of the nuclear norm like $d$ ($\numCnuc$; rank constraint: $\numCrank$).
 
