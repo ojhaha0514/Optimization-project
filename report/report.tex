@@ -34,7 +34,7 @@
 \end{center}
 
 \section{Question and motivation}
-Zeroth-order (ZO) optimization solves $\min_WF(W)$ with function values only. There is no backpropagation, so training needs only the memory of inference~[7]. EGGROLL~[1] makes ZO practical for large models: it perturbs each weight matrix with random low-rank matrices.
+Zeroth-order (ZO) optimization solves $\min_WF(W)$ with function values only. Its cost is counted in \emph{function evaluations}: one evaluation computes $F(W)$ once, at one point $W$; for a neural network, it is one forward pass on the batch. There is no backpropagation, so training needs only the memory of inference~[7]. EGGROLL~[1] makes ZO practical for large models: it perturbs each weight matrix with random low-rank matrices.
 
 The price of ZO is the dimension. A $d\times d$ weight matrix has $d^2$ unknown partial derivatives, and ZO-SGD can need of the order of $d^2$ function evaluations for the progress of one gradient step~[4,\,5].
 
