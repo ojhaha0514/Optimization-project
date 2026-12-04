@@ -47,11 +47,11 @@ But gradients of weight matrices have low rank. For a batch of $b$ examples, the
 
 \textbf{Answer.} Yes for the gradient estimate, and yes for ZO-SGD in its worst case.
 \begin{itemize}[leftmargin=1.5em]
-\item Estimating the gradient from function values is a linear regression. EGGROLL's estimate is a crude least-squares solution.
-\item \emph{One experiment} (Figure~\ref{fig:main}): ridge and lasso penalties do not help. The nuclear-norm penalty recovers the gradient exactly.
-\item \emph{Proposition~\ref{prop:id}:} the nuclear-norm estimate recovers a gradient of rank $s$ exactly from $O(sd)$ slopes, without knowing $s$. The error is $0$ instead of $d^2/N$.
-\item \emph{Theorem~\ref{thm:main}:} with this estimate, ZO-SGD is gradient descent at $O(sd)$ function evaluations per step, whatever the curvature of $F$. The usual method needs up to $2d^2$.
-\item \emph{Theorem~\ref{thm:fd}:} with finite differences instead of exact slopes, the same $d^2\to sd$ gain holds, up to an error floor $L^2\sigma^2d^4$ that the naive method has too.
+\item Estimating the gradient from function values is a linear regression; EGGROLL's estimate is crude least squares.
+\item \emph{Experiments} (Figure~\ref{fig:main}): ridge and lasso do not help; the nuclear norm recovers the gradient exactly.
+\item \emph{Proposition~\ref{prop:id}:} the nuclear norm recovers a rank-$s$ gradient exactly from $O(sd)$ slopes, without knowing $s$ (error $0$ instead of $d^2/N$).
+\item \emph{Theorem~\ref{thm:main}:} ZO-SGD is then gradient descent at $O(sd)$ function evaluations per step, for any curvature; the usual method needs up to $2d^2$.
+\item \emph{Theorem~\ref{thm:fd}:} with finite differences, the same gain holds up to an error floor $L^2\sigma^2d^4$ that the naive method has too.
 \end{itemize}
 
 \section{Related work and formulation}
@@ -109,7 +109,7 @@ Under (A1) the slopes carry no noise, so we let $\lambda\downarrow0$ in \eqref{e
 \textbf{Regime: $s\ll Nr$.} $Nr$ is the largest possible rank of $\Gh$ (in our runs its rank is $\min(Nr,d)$). We study gradients of much lower rank, and shrinkage removes the extra rank; our conditions $N\asymp sd$ imply this regime.
 
 \section{Approach and results}
-\textbf{Established and ours.} Established: the naive estimate and its cost~[2,\,4,\,5]; the idea of recovering a low-rank gradient by matrix recovery~[3]; Proposition~\ref{prop:id}(a)~[12] and, for dense probes, (b)~[13]. Ours: reading EGGROLL's estimate as least squares with $\frac1N\mathbf E^\top\mathbf E$ replaced by $I$, and the comparison of penalties on its probes; Proposition~\ref{prop:id}(b) for low-rank probes; Theorems~\ref{thm:main} and~\ref{thm:fd} (the latter uses the stability of nuclear-norm recovery from~[12]); and the answer to when the gain is real (Section~\ref{sec:disc}).
+\textbf{Established and ours.} Established: the naive estimate and its cost~[2,\,4,\,5]; the idea of recovering a low-rank gradient by matrix recovery~[3]; Proposition~\ref{prop:id}(a)~[12] and, for dense probes, (b)~[13]. Ours: reading EGGROLL's estimate as least squares with $\frac1N\mathbf E^\top\mathbf E$ replaced by $I$, and the comparison of penalties on its probes; Proposition~\ref{prop:id}(b) for low-rank probes; Theorems~\ref{thm:main} and~\ref{thm:fd}; and when the gain is real (Section~\ref{sec:disc}).
 
 \subsection{Which penalty? One experiment}
 We take $d=100$, a gradient of rank $s=3$, rank-one probes ($r=1$, so $Nr=N\gg s$) and exact slopes. We compute the naive estimate and \eqref{eq:pen} for each penalty (Figure~\ref{fig:main}a). The relative error is $\|\tilde G-G\|_F^2/\|G\|_F^2$; the estimate $\tilde G=0$ has error $1$.
@@ -132,7 +132,7 @@ Assume (A1) and $\rank(G)\le s\le d/2$.
 \end{enumerate}
 In both cases the relative error is $0$. For the naive estimate it is $D_r/N$ in expectation, with $D_r=d^2+1+2(2d+1)/r\ \ge d^2$.
 \end{proposition}
-\emph{In words.} The naive estimate treats $G$ as $d^2$ unrelated numbers; its rank is up to $Nr\gg s$. A rank-$s$ matrix is fixed by $4s(d-s)$ slopes (part (b); our proof counts dimensions, Appendix~\ref{app:proofs}), and fewer than $s(2d-s)$ never suffice. By part (a), the convex nuclear norm finds $G$ from as many slopes, up to a constant, without knowing $s$: with $N$ probes it recovers every gradient of rank at most $N/(Cd)$.
+\emph{In words.} The naive estimate treats $G$ as $d^2$ unrelated numbers; its rank is up to $Nr\gg s$. A rank-$s$ matrix is fixed by $4s(d-s)$ slopes (part (b); our proof counts dimensions, Appendix~\ref{app:proofs}), and fewer than $s(2d-s)$ never suffice. By part (a), the convex nuclear norm finds $G$ from as many slopes, up to a constant, without knowing $s$.
 
 \subsection{ZO-SGD with the shrunk estimate}
 Let $\Delta_0=F(W_0)-F^\star$ and $\kappa=1+D_r/N$.
@@ -142,40 +142,45 @@ Assume (A1), (A2) and $r=1$. Run Algorithm~\ref{alg:zo} with $\eta=1/L$ and $N\g
 \item $\displaystyle\min_{0\le t<T}\|\nabla F(W_t)\|_F^2\le\frac{2L\Delta_0}{T}$;
 \item if $F$ satisfies the PL inequality $\|\nabla F(W)\|_F^2\ge2\mu(F(W)-F^\star)$, then $F(W_T)-F^\star\le(1-\mu/L)^T\Delta_0$.
 \end{enumerate}
-A step costs $2N$ function evaluations, of order $sd$, and the method does not use $s$. If an upper bound $s$ on the rank is known, the rank-constrained estimate of Proposition~\ref{prop:id}(b) with $N=4s(d-s)$ gives the same for any $r$, with probability one and $8s(d-s)$ evaluations per step.
+A step costs $2N=O(sd)$ function evaluations, and $s$ is not used. With a known bound $s$, the rank-constrained estimate of Proposition~\ref{prop:id}(b) and $N=4s(d-s)$ give the same for any $r$, with probability one.
 \begin{enumerate}[label=(\roman*),leftmargin=2em,resume]
 \item \emph{Naive method.} With the estimate \eqref{eq:naive} and $\eta=1/(L\kappa)$: $\frac1T\sum_{t<T}\E\|\nabla F(W_t)\|_F^2\le\frac{2L\kappa\Delta_0}{T}$, and under PL, $\E F(W_T)-F^\star\le(1-\frac{\mu}{L\kappa})^T\Delta_0$. So the progress of one gradient step costs $2N\kappa=2(N+D_r)\ge2d^2$ function evaluations. This is sharp: for $F(W)=\frac12\|W-W^\star\|_F^2$, every $N$ and all step sizes, $\E F(W_T)-F^\star\ge(1-1/\kappa)^T\Delta_0$.
 \end{enumerate}
 \end{theorem}
 \emph{In words.} After $Q$ function evaluations, shrinkage with $N=Csd$ gives $\min_t\|\nabla F(W_t)\|_F^2\le4C\,sd\,L\Delta_0/Q$, and the naive method $\frac1T\sum_t\E\|\nabla F(W_t)\|_F^2\le4(N+D_r)L\Delta_0/Q$ with $N+D_r\ge d^2$: the order improves from $d^2/Q$ to $sd/Q$, and in the same way for the linear rate under PL. The proof is short (Appendix~\ref{app:proofs}): an exact estimate makes Algorithm~\ref{alg:zo} gradient descent, and the naive estimate has $\E\|\Gh\|_F^2=\kappa\|G\|_F^2$.
 
-\textbf{Check (Figure~\ref{fig:main}b,\,c).} On $F(W)=\frac12\|W-W^\star\|_F^2$ with $d=100$ and $N=2000$, one step of the nuclear-norm estimate gives $F/F(W_0)=\numBnuc$. The naive method follows $(1-1/\kappa)^t$ and needs $\numBnaive$ evaluations for the factor $10^{-3}$. Ridge gains the factor $0.80$ per step and lasso about $\numBlasso$, even with its best step size. From $d=40$ to $200$ the cost of the naive method grows like $d^2$ ($\numCnaive$ evaluations at $d=200$), and that of the nuclear norm like $d$ ($\numCnuc$; rank constraint: $\numCrank$).
+\textbf{Check (Figure~\ref{fig:main}b,\,c).} On $F(W)=\frac12\|W-W^\star\|_F^2$ ($d=100$, $N=2000$), one nuclear-norm step gives $F/F(W_0)=\numBnuc$; the naive method follows $(1-1/\kappa)^t$ and needs $\numBnaive$ evaluations for the factor $10^{-3}$; ridge and lasso gain only $0.80$ and about $\numBlasso$ per step. From $d=40$ to $200$ the naive cost grows like $d^2$ ($\numCnaive$ at $d=200$), the nuclear norm's like $d$ ($\numCnuc$).
 
 \subsection{Without exact slopes}
-Theorem~\ref{thm:main} needs exact slopes (A1). With finite differences and $L$-smooth $F$, each slope has an error $\varepsilon_j$ with $|\varepsilon_j|\le\frac{L\sigma}2\|E_j\|_F^2$. The estimate then only has to fit the slopes up to this error:
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_noA1.pdf}
+\caption{Without exact slopes: pseudo-Huber loss of a $100\times100$ layer, $\rank(W_0-W^\star)=3$, slopes from central finite differences. (a) Slope error at $W_0$ against $\sigma$; dotted: slope $\sigma^2$. (b) $F(W_t)/F(W_0)$ for Algorithm~\ref{alg:zo} ($\lambda\downarrow0$) and the naive method.}\label{fig:fd}
+\end{figure}
+With finite differences and $L$-smooth $F$, each slope has an error $\varepsilon_j$, $|\varepsilon_j|\le\frac{L\sigma}2\|E_j\|_F^2$, so the estimate only has to fit the slopes up to this error:
 \begin{equation}\label{eq:constr}
 \Gs\in\arg\min_X\Big\{\|X\|_*:\ \frac1N\sum_{j=1}^N\big(y_j-\ip{E_j}{X}\big)^2\le\tau^2\Big\},\qquad\tau^2=\frac{L^2\sigma^2}{4N}\sum_{j=1}^N\|E_j\|_F^4 .
 \end{equation}
 \begin{theorem}[Finite differences keep the gain]\label{thm:fd}
 Let $F$ be $L$-smooth with $F^\star>-\infty$, $r=1$, and $\sigma>0$ fixed; (A1) is not assumed. Assume $\rank\nabla F(W_t)\le s$ at the iterates $W_t$ of the method itself. Run Algorithm~\ref{alg:zo} with the estimate \eqref{eq:constr}, $\eta=1/L$ and $N=C'sd$ probes per step, for a large enough absolute constant $C'$. After $Q=2NT$ function evaluations,
 \[
-\frac1T\sum_{t<T}\E\|\nabla F(W_t)\|_F^2\ \lesssim\ \frac{sd\,L\Delta_0}{Q}+L^2\sigma^2d^4 ,
+\frac1T\sum_{t<T}\E\|\nabla F(W_t)\|_F^2\ \lesssim\ \frac{sd\,L\Delta_0}{Q}+L^2\sigma^2d^4\qquad(\text{up to an absolute constant}).
 \]
-where $\lesssim$ hides an absolute constant. The naive method with $\eta=1/(4L\kappa)$ and $N\le d^2$ satisfies the same bound with $d^2$ in place of $sd$, and needs no rank assumption.
+The naive method with $\eta=1/(4L\kappa)$ and $N\le d^2$ satisfies the same bound with $d^2$ in place of $sd$, and needs no rank assumption.
 \end{theorem}
-\emph{In words.} The query term improves from $d^2/Q$ to $sd/Q$, as in Theorem~\ref{thm:main}, and both methods pay the same floor, so $\sigma$ must be small. The proof (Appendix~\ref{app:fd}) gets $\E\|\Gs-\nabla F(W_t)\|_F^2\lesssim L^2\sigma^2d^4+\frac12\|\nabla F(W_t)\|_F^2$ from the stability of nuclear-norm recovery~[12] and puts this into the descent inequality. The prices: the rank assumption is on the method's own path, and $\tau$ needs $L$.
+\emph{In words.} As in Theorem~\ref{thm:main}, the query term improves from $d^2/Q$ to $sd/Q$; both methods pay the same floor. The prices: rank on the method's own path, and $\tau$ needs $L$. The proof (Appendix~\ref{app:fd}) uses the stability of nuclear-norm recovery~[12].
 
-\textbf{Check (Figure~\ref{fig:fd}, Appendix~\ref{app:exp}).} Pseudo-Huber loss of a $100\times100$ layer with $\rank(W_0-W^\star)=3$ and curvature in all directions; real finite differences, $N=2000$, Algorithm~\ref{alg:zo} with $\lambda\downarrow0$. With $\sigma=10^{-3}$ it reaches $F\le10^{-3}F(W_0)$ after $\numFDnucA$ evaluations, as with exact slopes (naive: $\numFDnaiveA$). With $\sigma=10^{-2}$ and $10^{-1}$ it stops near $\numFDfloorA$ and $\numFDfloorB$.
+\textbf{Check (Figure~\ref{fig:fd}; Appendix~\ref{app:exp}).} With $\sigma=10^{-3}$, Algorithm~\ref{alg:zo} reaches $F\le10^{-3}F(W_0)$ after $\numFDnucA$ evaluations, as with exact slopes (naive: $\numFDnaiveA$); with $\sigma=10^{-2}$, $10^{-1}$ it stops near $\numFDfloorA$, $\numFDfloorB$, as the slope error does not shrink with the gradient.
 
 \section{Discussion and limitations}\label{sec:disc}
-\textbf{What we showed.} ZO gradient estimation is a regression, and EGGROLL's estimate is its crudest solution. With the nuclear norm, a gradient of rank $s$ is recovered exactly from a number of slopes of order $sd$, and ZO-SGD becomes gradient descent at a cost of order $sd$ per step, for any curvature. With finite differences instead of exact slopes, the same gain holds up to an error floor that the naive method shares.
+\textbf{What we showed.} ZO gradient estimation is a regression, and EGGROLL's estimate is its crudest solution. With the nuclear norm, a rank-$s$ gradient is recovered exactly from $O(sd)$ slopes, and ZO-SGD becomes gradient descent at $O(sd)$ evaluations per step, for any curvature; with finite differences, up to an error floor shared with the naive method.
 
 \textbf{Limitations.}
 \begin{itemize}[leftmargin=1.5em]
-\item \emph{The $d^2$ of the naive method is a worst case:} it needs curvature in all directions. For a linear layer, $F(W)=\frac12\|(W-W^\star)\Sigma^{1/2}\|_F^2$, the naive method needs about $2d(\rho+2)$ evaluations per gradient step, with $\rho=\tr(\Sigma)/\|\Sigma\|_{\mathrm{op}}$ the effective rank of the inputs (Appendix~\ref{app:curv}), so the gain is of order $\rho/s$. If the gradient has low rank at \emph{every} $W$ (a layer trained on $s$ examples, $\rho=s$), the naive method is already of order $sd$ (Figure~\ref{fig:main}c, open triangles). Shrinkage pays when the needed update $W^\star-W_0$ has low rank, as in low-rank adaptation~[17], but the inputs do not.
-\item \emph{Rank.} Theorem~\ref{thm:main} needs low rank on the gradient-descent path, Theorem~\ref{thm:fd} on the method's own path. Real gradients are only nearly low rank: for a $512\times512$ layer the error is $0.012$ against $4.0$ at $N=d^2/4$, with a gain only from $N\approx d^2/16$ (Table~\ref{tab:beyond}).
-\item \emph{Finite differences and noise.} The floor $L^2\sigma^2d^4$ uses only $L$-smoothness and is pessimistic: in our check it is about $\|\nabla F(W_0)\|_F^2$ at $\sigma=10^{-3}$, yet the method behaves as with exact slopes. Noisy function values are not covered (with noisy slopes $\lambda$ must be tuned: error $0.26$ against $4.9$, Table~\ref{tab:beyond}).
-\item \emph{Constants and cost.} $C$, $c$, $C'$ are not explicit, and~[12] covers rank-one probes (ranks $2$ and $4$ also work, Table~\ref{tab:r}). The solver needs no function evaluations, only SVDs, but the gain is in evaluations, not yet in wall-clock time.
+\item \emph{The $d^2$ of the naive method is a worst case:} it needs curvature in all directions. For a linear layer, $F(W)=\frac12\|(W-W^\star)\Sigma^{1/2}\|_F^2$, the naive method needs about $2d(\rho+2)$ evaluations per gradient step, $\rho=\tr(\Sigma)/\|\Sigma\|_{\mathrm{op}}$ (Appendix~\ref{app:curv}): the gain is of order $\rho/s$, and none for a layer trained on $s$ examples ($\rho=s$; Figure~\ref{fig:main}c, open triangles). Shrinkage pays when the needed update $W^\star-W_0$ has low rank, as in low-rank adaptation~[17], but the inputs do not.
+\item \emph{Rank.} Both theorems need exact low rank along a path. A real $512\times512$ gradient is only nearly low rank: error $0.012$ against $4.0$ at $N=d^2/4$ (Table~\ref{tab:beyond}).
+\item \emph{Finite differences and noise.} The floor $L^2\sigma^2d^4$ is pessimistic: it is about $\|\nabla F(W_0)\|_F^2$ at $\sigma=10^{-3}$ in Figure~\ref{fig:fd}, where the method still matches exact slopes. Noisy function values are not covered (noisy slopes need a tuned $\lambda$: $0.26$ against $4.9$, Table~\ref{tab:beyond}).
+\item \emph{Constants and cost.} $C$, $c$, $C'$ are not explicit; the gain is in evaluations, not yet in wall-clock time.
 \end{itemize}
 
 \section{References and supporting material}
