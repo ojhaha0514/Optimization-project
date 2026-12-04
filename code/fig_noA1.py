@@ -1,4 +1,5 @@
-"""Figure of the experiment without A1 (exp_noA1.py -> results_noA1.json): ../slides/fig_noA1.pdf and .png.
+"""Figure of the experiment without A1 (exp_noA1.py -> results_noA1.json): ../slides/fig_noA1.pdf and .png, and
+../report/fig_noA1.pdf with the numbers quoted in the report (../report/numbers_noA1.tex).
 (a) relative error of the finite-difference slopes against sigma; (b) ZO-SGD, F(W_t)/F(W_0) against the number of
 function evaluations (2N per step)."""
 import json, os
@@ -52,5 +53,31 @@ h, l = a.get_legend_handles_labels()
 fig.legend(h, l, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 1.0), handlelength=2.4, columnspacing=1.2)
 fig.tight_layout(rect=(0, 0, 1, 0.84), w_pad=1.2)
 os.makedirs("../slides", exist_ok=True)
-fig.savefig("../slides/fig_noA1.pdf"); fig.savefig("../slides/fig_noA1.png", dpi=300)
-print("wrote ../slides/fig_noA1.pdf, ../slides/fig_noA1.png")
+fig.savefig("../slides/fig_noA1.pdf"); fig.savefig("../slides/fig_noA1.png", dpi=300); fig.savefig("../report/fig_noA1.pdf")
+print("wrote ../slides/fig_noA1.pdf, ../slides/fig_noA1.png, ../report/fig_noA1.pdf")
+
+# numbers quoted in the report
+import exp_noA1 as P
+
+
+def sci(v):
+    e = int(np.floor(np.log10(v))); m = int(round(v / 10.0 ** e))
+    if m == 10:
+        m, e = 1, e + 1
+    return r"10^{%d}" % e if m == 1 else r"%d\cdot10^{%d}" % (m, e)
+
+
+def evals(key, target):
+    F = np.array(R["runs"][key]["F"]); return "{:,}".format(int(R["runs"][key]["evals"][int(np.argmax(F <= target))])).replace(",", "{,}")
+
+
+g0 = float(np.linalg.norm(P.grad(P.M0))); sig = 1e-3; i = S["sigma"].index(sig)
+tau = P.L * sig / 2 * P.d * (P.d + 2)                    # sqrt(E tau^2) of Theorem 2
+macros = {"numFDslope": sci(S["rel_err"][i]),
+          "numFDnucA": evals("nuclear_fd_0.001", 1e-3), "numFDnucB": evals("nuclear_fd_0.001", 1e-6),
+          "numFDnaiveA": evals("naive_fd_0.001", 1e-3), "numFDnaiveB": evals("naive_fd_0.001", 1e-6),
+          "numFDfloorA": sci(R["runs"]["nuclear_fd_0.01"]["F"][-1]), "numFDfloorB": sci(R["runs"]["nuclear_fd_0.1"]["F"][-1]),
+          "numFDtau": sci(tau / (S["rel_err"][i] * g0)),
+          "numFDfloorratio": "%.1f" % ((P.L * sig * P.d ** 2) ** 2 / g0 ** 2)}
+open("../report/numbers_noA1.tex", "w").write("".join("\\newcommand{\\%s}{%s}\n" % kv for kv in macros.items()))
+print(macros)

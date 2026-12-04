@@ -13,6 +13,8 @@ largest possible rank of the naive estimate, before shrinkage.
   (error 0 instead of d^2/N); 4s(d-s) slopes always determine it.
 - Theorem 1: ZO-SGD with this estimate is gradient descent at O(sd) function evaluations per step, whatever the
   curvature; the naive method needs up to 2d^2 (sharp for F = 1/2 ||W - W*||^2).
+- Theorem 2: with finite differences instead of exact slopes (L-smooth F), the same d^2 -> sd gain holds up to
+  an error floor L^2 sigma^2 d^4 shared with the naive method; checked on a pseudo-Huber loss (`code/exp_noA1.py`).
 - Limitation: the d^2 is a worst case. If the curvature has low rank too (a layer trained on s examples), the naive
   method is already of order sd.
 

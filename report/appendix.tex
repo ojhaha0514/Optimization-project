@@ -73,6 +73,46 @@ Summing gives the first bound. With PL, $\E F(W_{t+1})-F^\star\le(1-\frac\mu{L\k
 with equality for $\eta_t=1/\kappa$. So $\E F(W_T)-F^\star\ge(1-1/\kappa)^T\Delta_0$ for all step sizes, even if they depend on the past. To reduce $F-F^\star$ by a factor $\varepsilon$, the naive method needs $T\ge\ln(1/\varepsilon)/(-\ln(1-1/\kappa))\ge(\kappa-1)\ln(1/\varepsilon)$ steps, that is at least $2N(\kappa-1)\ln(1/\varepsilon)=2D_r\ln(1/\varepsilon)\ge2d^2\ln(1/\varepsilon)$ function evaluations, for every $N$. The shrunk estimate needs one step, $8s(d-s)$ evaluations, when $\rank(W_0-W^\star)\le s$.
 \end{proof}
 
+\subsection{Proof of Theorem~\ref{thm:fd}}\label{app:fd}
+Here $r=1$, $E_j=a_jb_j^\top$, $G_t=\nabla F(W_t)$, and $\E_t$ is the expectation over the probes of step $t$ given the past; these probes are independent of $W_t$. We use $\E\|E\|^{2k}=(\E\|a\|^{2k})^2$ with $\E\|a\|^4=d(d+2)$ and $\E\|a\|^6=d(d+2)(d+4)$.
+
+\emph{Slope errors.} By $L$-smoothness, $|F(W_t\pm\sigma E)-F(W_t)\mp\sigma\ip{G_t}{E}|\le\frac L2\sigma^2\|E\|^2$. Hence $y_j=\ip{E_j}{G_t}+\varepsilon_j$ with $|\varepsilon_j|\le\frac{L\sigma}2\|E_j\|^2$, so $\frac1N\sum_j\varepsilon_j^2\le\tau_t^2$, and $\E_t\tau_t^2=\frac{L^2\sigma^2}4d^2(d+2)^2=:\beta^2$.
+
+\begin{lemma}[Stability under RUB; the argument of~{[12]}]\label{lem:rub}
+Let $\rank G\le s$, and let the map $\mathcal A(X)=(\ip{E_j}{X})_{j\le N}$ satisfy
+\[C_1\|M\|\le\tfrac1N\|\mathcal A(M)\|_1\le C_2\|M\|\qquad\text{for all $M$ of rank at most $(k+2)s$},\]
+with $C_2<C_1\sqrt{k/2}$. Then every $H$ with $\|G+H\|_*\le\|G\|_*$ satisfies $\|H\|\le C_k\,\frac1N\|\mathcal A(H)\|_1$, where $C_k=(1+\sqrt{2/k})/(C_1-C_2\sqrt{2/k})$. For rank-one Gaussian probes there are absolute constants $k$, $c$, $C$ such that this condition holds with probability at least $1-e^{-cN}$ when $N\ge Csd$~[12].
+\end{lemma}
+\begin{proof}
+Write $G=U\Sigma V^\top$ with $U,V\in\R^{d\times s}$, and split $H=H_T+H_\perp$ with $H_\perp=(I-UU^\top)H(I-VV^\top)$. Then $\rank H_T\le2s$, and since $G$ and $H_\perp$ have orthogonal row and column spaces, $\|G\|_*\ge\|G+H\|_*\ge\|G\|_*+\|H_\perp\|_*-\|H_T\|_*$; so $\|H_\perp\|_*\le\|H_T\|_*\le\sqrt{2s}\,\|H_T\|$. Split $H_\perp=H_1+H_2+\cdots$ along its singular values, in decreasing order, into blocks of rank $ks$. Each singular value in $H_{i+1}$ is at most the mean of those in $H_i$, so $\sum_{i\ge2}\|H_i\|\le\|H_\perp\|_*/\sqrt{ks}\le\sqrt{2/k}\,\|H_T\|$. Since $\ip{H_T}{H_1}=0$, $\|H_T\|\le\|H_T+H_1\|$, and
+\[
+\tfrac1N\|\mathcal A(H)\|_1\ \ge\ C_1\|H_T+H_1\|-C_2\textstyle\sum_{i\ge2}\|H_i\|\ \ge\ \big(C_1-C_2\sqrt{2/k}\big)\|H_T+H_1\| .
+\]
+Finally $\|H\|\le\|H_T+H_1\|+\sum_{i\ge2}\|H_i\|\le(1+\sqrt{2/k})\|H_T+H_1\|$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:fd}]
+\emph{Shrinkage.} $G_t$ satisfies the constraint of \eqref{eq:constr}, so $\|\Gs\|_*\le\|G_t\|_*$. With $H_t=\Gs-G_t$ and $\frac1N\|v\|_1\le(\frac1N\|v\|_2^2)^{1/2}$,
+\[
+\tfrac1N\|\mathcal A(H_t)\|_1\le\tfrac1N\|\mathcal A(\Gs)-y\|_1+\tfrac1N\|y-\mathcal A(G_t)\|_1\le2\tau_t .
+\]
+On the event of Lemma~\ref{lem:rub}, $\|H_t\|\le2C_k\tau_t$; this needs no independence between the errors $\varepsilon_j$ and the probes. Off the event, $\|H_t\|\le\|\Gs\|_*+\|G_t\|\le\|G_t\|_*+\|G_t\|\le(\sqrt s+1)\|G_t\|$. Take $C'$ so large that $N=C'sd$ meets the condition of the lemma and $(\sqrt s+1)^2e^{-cN}\le\frac12$. Then
+\[
+\E_t\|H_t\|^2\le4C_k^2\beta^2+\tfrac12\|G_t\|^2 .
+\]
+With $\eta=1/L$, $L$-smoothness gives $F(W_{t+1})\le F(W_t)-\frac1L\ip{G_t}{\Gs}+\frac1{2L}\|\Gs\|^2=F(W_t)-\frac1{2L}\|G_t\|^2+\frac1{2L}\|H_t\|^2$, so $\E_tF(W_{t+1})\le F(W_t)-\frac1{4L}\|G_t\|^2+2C_k^2\beta^2/L$. Summing over $t<T$ and using $F\ge F^\star$,
+\[
+\frac1T\sum_{t<T}\E\|G_t\|^2\le\frac{4L\Delta_0}T+8C_k^2\beta^2=\frac{8NL\Delta_0}Q+2C_k^2L^2\sigma^2d^2(d+2)^2 ,
+\]
+which is the claim, since $N=C'sd$ and $d+2\le3d$.
+
+\emph{Naive method.} Write $\Gh_t=\Gh^0_t+B_t$ with $\Gh^0_t=\frac1N\sum_j\ip{E_j}{G_t}E_j$ and $B_t=\frac1N\sum_j\varepsilon_jE_j$. By Lemma~\ref{lem:naive}, $\E_t\Gh^0_t=G_t$ and $\E_t\|\Gh^0_t\|^2=\kappa\|G_t\|^2$. For one probe, $\|\E[\varepsilon E]\|=\sup_{\|U\|=1}\E[\varepsilon\ip EU]\le(\E\varepsilon^2)^{1/2}\le\beta$, because $\E\ip EU^2=1$. $B_t$ is a mean of $N$ i.i.d.\ terms, so $\E_t\|B_t\|^2\le\beta^2+\frac1N\E[\varepsilon^2\|E\|^2]\le\beta^2\big(1+(d+4)^2/N\big)$. Hence $\E_t\ip{G_t}{\Gh_t}\ge\|G_t\|^2-\beta\|G_t\|\ge\frac12\|G_t\|^2-\frac12\beta^2$ and $\E_t\|\Gh_t\|^2\le2\kappa\|G_t\|^2+2\E_t\|B_t\|^2$. With $\eta=1/(4L\kappa)$, $L$-smoothness gives
+\[
+\E_tF(W_{t+1})\le F(W_t)-\frac\eta4\|G_t\|^2+\frac\eta2\beta^2+L\eta^2\,\E_t\|B_t\|^2 .
+\]
+Summing, $\frac1T\sum_{t<T}\E\|G_t\|^2\le\frac{16L\kappa\Delta_0}T+2\beta^2+\frac1\kappa\beta^2\big(1+\frac{(d+4)^2}N\big)$. As $\kappa\ge1$ and $N\kappa\ge(d+1)(d+3)$, the last term is at most $5\beta^2$. Finally $\frac{16L\kappa\Delta_0}T=\frac{32L(N+D_1)\Delta_0}Q\le\frac{288\,d^2L\Delta_0}Q$ for $N\le d^2$, since $D_1=(d+1)(d+3)\le8d^2$. No rank assumption was used.
+\end{proof}
+
 \subsection{When is the naive method slow? The role of the curvature}\label{app:curv}
 Theorem~\ref{thm:main}(iii) uses only $L$-smoothness. Its bound is attained when $F$ has the same curvature in all directions. If $F$ is curved in few directions, the naive method is faster.
 
@@ -141,6 +181,13 @@ $d$ & $s(2d-s)$ & $4s(d-s)$ & nuclear norm & rank constraint & measured & exact 
 \caption{Figure~\ref{fig:main}c in numbers, $s=3$. In brackets: $N$ as a multiple of $s(2d-s)$. Last four columns: function evaluations of the naive method to reduce $F$ by $10^3$. The shrunk estimates use $2N$ evaluations.}\label{tab:c}
 \end{table}
 
+\begin{sloppypar}\textbf{Without exact slopes} (Figure~\ref{fig:fd}; \texttt{code/exp\_noA1.py}, about 4 minutes). $F(W)=\frac1n\sum_{i=1}^n\psi(\|(W-W^\star)q_i\|)$ with $\psi(t)=\sqrt{1+t^2}-1$ (pseudo-Huber), orthonormal inputs $q_i$ and $n=d=100$; $W_0-W^\star=40\,U\mathrm{diag}(1,0.75,0.5)V^\top$. With $r_i=(W-W^\star)q_i$, the gradient $\frac1n\sum_ir_iq_i^\top/\sqrt{1+\|r_i\|^2}$ has rank at most $3$ along gradient descent, and the inputs span $\R^d$, so the curvature is in all directions; $L=1/n$. The slopes are central differences of $F$: $2N$ function evaluations per step, $N=2000$. Algorithm~\ref{alg:zo} uses $\lambda\downarrow0$ and $\eta=1/L$; the naive method uses $\eta=1/(L\kappa)$. Reaching $F\le10^{-6}F(W_0)$ takes $\numFDnucB$ evaluations, both with exact slopes and with $\sigma=10^{-3}$, and $\numFDnaiveB$ for the naive method. We do not use the estimate \eqref{eq:constr} of Theorem~\ref{thm:fd} here: at $\sigma=10^{-3}$ its $\tau$ is about $\numFDtau$ times the actual error of the slopes (relative error $\numFDslope$), and $L^2\sigma^2d^4$ is $\numFDfloorratio$ times $\|\nabla F(W_0)\|_F^2$. So the theorem, a worst case, says nothing for this $F$, while the method works.\end{sloppypar}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.88\textwidth]{fig_noA1.pdf}
+\caption{Without exact slopes (pseudo-Huber loss, $d=100$, $\rank(W_0-W^\star)=3$, $N=2000$). (a) Relative error of the finite-difference slopes at $W_0$ against $\sigma$; dotted: slope $\sigma^2$. (b) $F(W_t)/F(W_0)$ against function evaluations: Algorithm~\ref{alg:zo} with exact slopes and with finite differences, and the naive method.}\label{fig:fd}
+\end{figure}
+
 \textbf{Beyond the assumptions} (\texttt{code/exp\_penalties.py}, from the long version of this report). Table~\ref{tab:beyond} repeats the comparison in two cases that violate the assumptions of Proposition~\ref{prop:id}. \emph{Noisy slopes:} $y_j=\ip{E_j}G+\varepsilon_j$ with $\varepsilon_j\sim N(0,\|G\|^2)$, so the noise is as large as the slope; $G$ is $80\times120$ of rank 3. Now $\lambda\downarrow0$ fits the noise, and $\lambda$ must be chosen. \emph{A real gradient:} the $512\times512$ hidden matrix of a tanh network $64$--$512$--$512$--$10$ on 256 images of the \texttt{digits} data, after 100 gradient steps, with exact slopes. This gradient is not exactly of low rank (rank at most 256, with a fast decay of the singular values). In both cases the nuclear norm is still far better than the naive estimate, but the recovery is not exact, and for the real gradient it needs $N$ of the order of $d^2/16$ to $d^2/4$.
 
 \begin{table}[H]\centering\small
@@ -155,4 +202,4 @@ $d$ & $s(2d-s)$ & $4s(d-s)$ & nuclear norm & rank constraint & measured & exact 
 \end{table}
 
 \section{Use of AI}\label{app:ai}
-We used Claude (Anthropic) throughout: to explore ideas (the regression reading of the EGGROLL estimate and the comparison of penalties came out of this exchange), to derive and check the proofs, to write the code, and to draft the text. The question, the setting, the plan of the report (one experiment, one proposition, one theorem), and the final checking of the mathematics, the code and the citations are ours.
+We used Claude (Anthropic) throughout: to explore ideas (the regression reading of the EGGROLL estimate and the comparison of penalties came out of this exchange), to derive and check the proofs, to write the code, and to draft the text. The question, the setting, the plan of the report (one experiment, one proposition, two theorems), and the final checking of the mathematics, the code and the citations are ours.
